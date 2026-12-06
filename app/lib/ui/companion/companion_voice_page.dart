@@ -73,7 +73,7 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     }
     if (!s.follow) return s;
     final shared = ref.read(speechVoiceSettingsProvider);
-    return (shared ?? const CompanionVoiceSettings(source: CompanionVoiceSource.deepseek)).copyWith(on: s.on);
+    return (shared ?? const CompanionVoiceSettings()).copyWith(on: s.on);
   }
 
   CompanionVoiceSettings? _seen;
@@ -393,10 +393,8 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
                 },
               ),
             for (final (source, title, hint) in [
-              if (!room) (CompanionVoiceSource.deepseek, l10n.speechVoiceDeepseek, l10n.speechVoiceDeepseekHint),
               (CompanionVoiceSource.system, l10n.companionVoiceSystem, l10n.companionVoiceSystemHint),
               if (!ohos) ...[
-                (CompanionVoiceSource.preset, l10n.companionVoicePreset, l10n.companionVoicePresetHint),
                 (CompanionVoiceSource.openai, l10n.companionVoiceOpenai, l10n.companionVoiceOpenaiHint),
                 (CompanionVoiceSource.custom, l10n.companionVoiceCustom, l10n.companionVoiceCustomHint),
               ],

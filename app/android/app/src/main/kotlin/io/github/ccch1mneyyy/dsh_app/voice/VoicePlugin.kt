@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
+
+internal fun onDeviceSpeechAvailable(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
 /**
  * Composer voice input: MethodChannel `dsh/voice` and EventChannel `dsh/voice/events`.
@@ -103,7 +107,7 @@ class VoicePlugin :
             "capabilities" -> {
                 val environment = VoiceDiagnostics.environment(appContext)
                 result.success(mapOf(
-                    "recognizer" to environment.recognizerAvailable,
+                    "recognizer" to onDeviceSpeechAvailable(appContext),
                     "recorder" to true,
                     "systemUnreliable" to VoiceDiagnostics.unreliable(appContext, environment),
                     "environmentId" to environment.identity,
@@ -191,7 +195,10 @@ class VoicePlugin :
             return result.error("permission", "microphone permission required", mapOf("code" to 9))
         }
         val context: Context = activity?.activity ?: appContext
-        val outcome = runCatching { SpeechRecognizer.createSpeechRecognizer(context) }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !onDeviceSpeechAvailable(context)) {
+            return result.error("recognizer", "on-device recognition unavailable", mapOf("code" to 5))
+        }
+        val outcome = runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) }
         val created = outcome.getOrNull()
         if (created == null) {
             val error = outcome.exceptionOrNull()

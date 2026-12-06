@@ -10,7 +10,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/l10n.dart';
@@ -255,7 +254,7 @@ class _TavernHtmlIslandState extends ConsumerState<TavernHtmlIsland> {
     );
   }
 
-  /// The page itself stays put; a link opens outside the app.
+  /// Keep the card in its local document.
   NavigationDecision _onNavigation(NavigationRequest request) {
     final url = request.url;
     // Its own page, loaded from its base URL (WebKit asks for that load).
@@ -264,11 +263,6 @@ class _TavernHtmlIslandState extends ConsumerState<TavernHtmlIsland> {
         url.startsWith('data:') ||
         url.startsWith('about:srcdoc')) {
       return NavigationDecision.navigate;
-    }
-    if (!request.isMainFrame) return NavigationDecision.navigate;
-    final uri = Uri.tryParse(url);
-    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false));
     }
     return NavigationDecision.prevent;
   }

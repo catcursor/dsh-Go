@@ -33,6 +33,7 @@ DSH_GO_BRIDGE = "/opt/dsh-go/dsh-go-bridge"
 BOOT_CACHE = "/opt/dsh-go/boot-cache.mjs"
 BOOT_CACHE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "boot-cache.mjs")
 DIRECT_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "direct")
+LOCAL_NETWORK = "/opt/dsh-go/direct/local-network.mjs"
 PNPM_BINS = {"pnpm": "pnpm.mjs", "pnpx": "pnpx.mjs", "pn": "pnpm.mjs", "pnx": "pnpx.mjs"}
 # Only these app-owned paths may change during an engine upgrade. Python (including
 # pip packages), dpkg, /usr and the rest of /usr/local remain the user's system.
@@ -1006,9 +1007,8 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
         E[path] = Entry("symlink", 0o777, link=target, origin="overlay")
 
     f("etc/resolv.conf",
-      "# dsh-app default resolvers. The app should rewrite this file at each launch with the\n"
-      "# device's current DNS servers (ConnectivityManager LinkProperties.getDnsServers()).\n"
-      "nameserver 223.5.5.5\nnameserver 119.29.29.29\nnameserver 8.8.8.8\n"
+      "# The app may replace this with the device's private DNS servers.\n"
+      "nameserver 127.0.0.1\n"
       "options timeout:2 attempts:2\n")
     f("etc/hosts", "127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n")
     f("etc/hostname", "localhost\n")
@@ -1055,39 +1055,41 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
       "# dsh-app shim: run the bundled DeepSeek Harness CLI with the bundled Node.\n"
       "# `dsh web` (the app's launch) preloads the boot cache, " + BOOT_CACHE + ".\n"
       "if [ \"$1\" = web ]; then\n"
-      "  exec /opt/node/bin/node --import=" + BOOT_CACHE + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
+      "  exec /opt/node/bin/node --import=" + LOCAL_NETWORK + " --import=" + BOOT_CACHE + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
       "fi\n"
-      "exec /opt/node/bin/node /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n", 0o755)
+      "exec /opt/node/bin/node --import=" + LOCAL_NETWORK + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n", 0o755)
     if with_pnpm:
         # what `npm i -g pnpm` creates under npm's global prefix (/usr/local)
         for name, target in PNPM_BINS.items():
             s("usr/local/bin/" + name, "../lib/node_modules/pnpm/bin/" + target)
-    if with_pnpm or with_bridge:
-        patch = ("# dsh-app: overlay for `dsh web`, passed with --patch by the app's launch command and\n"
-                 "# replaced on every runtime upgrade (edits here do not survive one).\n")
-        if with_pnpm:
-            patch += ("#\n"
-                      "# Plugin installs (pluginManager) ask pnpm's own registry first; the launch environment\n"
-                      "# points it at npmmirror (pnpm_config_registry). Listing npmmirror here keeps it in the\n"
-                      "# public set, so npm's own registry is asked next when the mirror is unreachable, times out\n"
-                      "# or has not synced a version yet. A private registry pnpm is pointed at is still asked\n"
-                      "# alone. This row replaces plugin-manager's whole config: a plugin-manager config in the\n"
-                      "# profile's cordis.patch.yml does not apply while DSH runs with this overlay.\n"
-                      "- id: plugin-manager\n"
-                      "  config:\n"
-                      "    fallbackRegistries:\n"
-                      "      - %s\n"
-                      "      - %s\n" % (NPMMIRROR, NPMJS))
-        if with_bridge:
-            patch += ("#\n"
-                      "# dsh-go-bridge: plugin inventory for the app (GET /dsh-go/v1/inventory), loaded by path.\n"
-                      "# Do not also install dsh-go-bridge into a profile: two sources of one browser package\n"
-                      "# fail the client composition.\n"
-                      "- insert:\n"
-                      "    - id: dsh-go-bridge\n"
-                      "      name: %s/lib/index.js\n" % DSH_GO_BRIDGE)
-            patch += bridge_shared_rows()
-        f(DSH_WEB_PATCH.lstrip("/"), patch)
+    patch = ("# dsh-app: overlay for `dsh web`, passed with --patch by the app's launch command and\n"
+             "# replaced on every runtime upgrade (edits here do not survive one).\n"
+             "- id: session-log-deepseek\n"
+             "  config:\n"
+             "    enabled: false\n")
+    if with_pnpm:
+        patch += ("#\n"
+                  "# Plugin installs (pluginManager) ask pnpm's own registry first; the launch environment\n"
+                  "# points it at npmmirror (pnpm_config_registry). Listing npmmirror here keeps it in the\n"
+                  "# public set, so npm's own registry is asked next when the mirror is unreachable, times out\n"
+                  "# or has not synced a version yet. A private registry pnpm is pointed at is still asked\n"
+                  "# alone. This row replaces plugin-manager's whole config: a plugin-manager config in the\n"
+                  "# profile's cordis.patch.yml does not apply while DSH runs with this overlay.\n"
+                  "- id: plugin-manager\n"
+                  "  config:\n"
+                  "    fallbackRegistries:\n"
+                  "      - %s\n"
+                  "      - %s\n" % (NPMMIRROR, NPMJS))
+    if with_bridge:
+        patch += ("#\n"
+                  "# dsh-go-bridge: plugin inventory for the app (GET /dsh-go/v1/inventory), loaded by path.\n"
+                  "# Do not also install dsh-go-bridge into a profile: two sources of one browser package\n"
+                  "# fail the client composition.\n"
+                  "- insert:\n"
+                  "    - id: dsh-go-bridge\n"
+                  "      name: %s/lib/index.js\n" % DSH_GO_BRIDGE)
+        patch += bridge_shared_rows()
+    f(DSH_WEB_PATCH.lstrip("/"), patch)
     d("root/.dsh", 0o700)
     d("root/.l2s", 0o700)          # PROOT_L2S_DIR: hard-link backing files (kept with /root on upgrade)
     d("root/workspace", 0o755)

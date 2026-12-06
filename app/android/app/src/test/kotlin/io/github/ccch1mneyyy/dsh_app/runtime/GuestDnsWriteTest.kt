@@ -129,8 +129,8 @@ class GuestDnsWriteTest {
         val report = GuestSetup.writeResolvConfFromNetwork(root, { throw SecurityException("private-network-detail") }, ::replace)
         assertEquals(DnsConfigOutcome.WRITTEN, report.outcome)
         assertEquals(DnsNetworkRead.FAILED, report.networkRead)
-        assertEquals(listOf("223.5.5.5", "119.29.29.29", "8.8.8.8"), report.requestedServers)
-        assertTrue(File(root, "etc/resolv.conf").readText().contains("nameserver 8.8.8.8\n"))
+        assertEquals(listOf("127.0.0.1"), report.requestedServers)
+        assertTrue(File(root, "etc/resolv.conf").readText().contains("nameserver 127.0.0.1\n"))
         assertTrue(line(report).contains("networkRead=failed"))
         assertFalse(line(report).contains("private-network-detail"))
     }
@@ -140,16 +140,17 @@ class GuestDnsWriteTest {
         val report = GuestSetup.writeResolvConfFromNetwork(root, { emptyList() }, ::replace)
         assertEquals(DnsConfigOutcome.WRITTEN, report.outcome)
         assertEquals(DnsNetworkRead.EMPTY, report.networkRead)
-        assertEquals(listOf("223.5.5.5", "119.29.29.29", "8.8.8.8"), report.requestedServers)
+        assertEquals(listOf("127.0.0.1"), report.requestedServers)
     }
 
-    @Test fun networkDiscoveryKeepsIpv4FirstAndTheFallback() {
+    @Test fun networkDiscoveryKeepsIpv4FirstAndDropsPublicResolvers() {
         val root = temporary.newFolder()
-        val v6 = InetAddress.getByName("2001:4860:4860::8888")
-        val v4 = InetAddress.getByName("1.1.1.1")
-        val report = GuestSetup.writeResolvConfFromNetwork(root, { listOf(v6, v4) }, ::replace)
+        val v6 = InetAddress.getByName("fd00::1234")
+        val v4 = InetAddress.getByName("192.168.1.1")
+        val publicDns = InetAddress.getByName("1.1.1.1")
+        val report = GuestSetup.writeResolvConfFromNetwork(root, { listOf(publicDns, v6, v4) }, ::replace)
         assertEquals(DnsNetworkRead.READ, report.networkRead)
-        assertEquals(listOf("1.1.1.1", v6.hostAddress, "223.5.5.5"), report.requestedServers)
+        assertEquals(listOf("192.168.1.1", v6.hostAddress), report.requestedServers)
     }
 
     @Test fun failedWriteAndFailedDiscoveryAreBothPreserved() {

@@ -9,7 +9,7 @@ import java.util.concurrent.Executors
 internal class MlKitLocalOcr private constructor(context: Context) : LocalOcr {
     private val app = context.applicationContext
     private val gate = Object()
-    private var switchedOn = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY, true)
+    private var switchedOn = false
     private var epoch = 0L
     private var generation: Generation? = null
     private var active: Job? = null

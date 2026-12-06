@@ -370,7 +370,7 @@ List<Widget> tavernSettingsGroups(BuildContext context, WidgetRef ref) {
         title: l10n.tavernIslandOffline,
         subtitle: l10n.tavernIslandOfflineSubtitle,
         value: settings.islandOffline,
-        onChanged: (on) => unawaited(controller.setIslandOffline(on)),
+        onChanged: null,
       ),
       // A preset's SPreset: the engine's own, unless the person lets the
       // preset load its own from the web.

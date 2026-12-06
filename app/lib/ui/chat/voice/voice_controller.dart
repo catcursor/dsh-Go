@@ -328,7 +328,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       await cancel();
       return;
     }
-    // A cloud recognizer first: DeepSeek's in automatic mode when someone pays for it.
+    // Try the configured private recognizer before on-device recognition.
     final cloudMode = _runMode == VoiceMode.deepseek || _runMode == VoiceMode.cloud;
     if ((cloudMode || _runMode == VoiceMode.auto) && _cloud != null && _caps.recorder) {
       VoiceCloud? cloud;
@@ -503,8 +503,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   static const cloudNoticeKey = 'speech_cloud_notice_shown';
 
-  /// Automatic mode sends the recording to DeepSeek without the person having
-  /// chosen it: said once, with 「更换」 to choose another way.
+  /// Tell the user the first time automatic mode uses their private ASR.
   Future<void> _cloudNoticeOnce() async {
     try {
       final prefs = await SharedPreferences.getInstance();

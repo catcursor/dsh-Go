@@ -26,6 +26,7 @@ import android.view.WindowManager
 import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
 import io.github.ccch1mneyyy.dsh_app.shortcuts.EntryActivity
+import io.github.ccch1mneyyy.dsh_app.voice.onDeviceSpeechAvailable
 import java.util.UUID
 
 internal object CompanionAssistant {
@@ -216,12 +217,11 @@ class CompanionAssistantRecognitionService : RecognitionService() {
     private var recognizer: SpeechRecognizer? = null
 
     override fun onStartListening(recognizerIntent: Intent, listener: Callback) {
-        val provider = CompanionAssistant.systemRecognizer(this)
-        if (provider == null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !onDeviceSpeechAvailable(this)) {
             listener.error(SpeechRecognizer.ERROR_CLIENT)
             return
         }
-        val speech = SpeechRecognizer.createSpeechRecognizer(this, provider)
+        val speech = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
         recognizer = speech
         speech.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle) = listener.readyForSpeech(params)

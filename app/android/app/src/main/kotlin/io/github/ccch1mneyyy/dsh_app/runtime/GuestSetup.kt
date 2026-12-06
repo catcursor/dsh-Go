@@ -20,8 +20,6 @@ import java.nio.file.LinkOption
 
 /** Small files inside the rootfs that must reflect the device before each start. */
 object GuestSetup {
-    private val FALLBACK_DNS = listOf("223.5.5.5", "119.29.29.29", "8.8.8.8")
-
     private const val AGENTS_MARKER = "<!-- dsh-app:managed"
 
     // l10n:keep agent prompt
@@ -243,12 +241,19 @@ object GuestSetup {
         return writeResolvConf(rootfs, pickDns(addresses), replace).copy(networkRead = networkRead)
     }
 
-    /** Up to two of the network's servers, IPv4 first, then the public fallbacks: three in all. */
+    /** Use private resolvers from the active network, preferring IPv4. */
     fun pickDns(addrs: List<InetAddress>): List<String> {
-        val network = addrs.filterNot { it.isLinkLocalAddress }
+        val network = addrs.filter { address ->
+            val bytes = address.address
+            address.isLoopbackAddress || if (address is Inet4Address) {
+                address.isSiteLocalAddress || (bytes[0].toInt() == 100 && bytes[1].toInt() in 64..127)
+            } else {
+                (bytes[0].toInt() and 0xfe) == 0xfc
+            }
+        }
             .sortedBy { if (it is Inet4Address) 0 else 1 }
             .mapNotNull { it.hostAddress?.substringBefore('%') }.distinct().take(2)
-        return (network + FALLBACK_DNS).distinct().take(3)
+        return network.ifEmpty { listOf("127.0.0.1") }
     }
 
     fun writeResolvConf(rootfs: File, servers: List<String>): DnsConfigReport =

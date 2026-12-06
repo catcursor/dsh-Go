@@ -212,7 +212,7 @@ class _WebPreviewState extends ConsumerState<_WebPreview> {
   /// The page's own files stay in it; other sites open in the browser.
   NavigationDecision _navigate(PageServer server, NavigationRequest request) {
     final url = request.url;
-    if (server.owns(url) || !request.isMainFrame) return NavigationDecision.navigate;
+    if (server.owns(url)) return NavigationDecision.navigate;
     if (url.startsWith('about:') || url.startsWith('data:') || url.startsWith('blob:')) {
       return NavigationDecision.navigate;
     }
@@ -220,9 +220,6 @@ class _WebPreviewState extends ConsumerState<_WebPreview> {
     if (server.rebase(url) case final page?) {
       unawaited(_controller?.loadRequest(page).catchError((_) {}));
       return NavigationDecision.prevent;
-    }
-    if (Uri.tryParse(url) case final uri?) {
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false));
     }
     return NavigationDecision.prevent;
   }
@@ -740,7 +737,9 @@ class _AudioCover extends StatelessWidget {
     final placeholder = GlassSurface(
       tier: GlassTier.card,
       borderRadius: radius,
-      child: Center(child: Icon(AppIcons.audio, size: size * 0.3, color: dsh.textTertiary)),
+      child: Center(
+        child: Icon(AppIcons.audio, size: size * 0.3, color: dsh.textTertiary),
+      ),
     );
     final picture = artwork;
     return AnimatedScale(
@@ -1006,7 +1005,10 @@ class _ZipPreviewState extends ConsumerState<_ZipPreview> {
         size,
       );
       if (!mounted || epoch != _epoch) return;
-      final kept = [for (final e in entries) if (!e.path.startsWith('__MACOSX/')) e];
+      final kept = [
+        for (final e in entries)
+          if (!e.path.startsWith('__MACOSX/')) e,
+      ];
       setState(() {
         _entries = kept;
         // A new version may not have the folder any more.
@@ -1046,7 +1048,10 @@ class _ZipPreviewState extends ConsumerState<_ZipPreview> {
     }
     final entries = _entries;
     if (entries == null) return const _Spinner();
-    final files = [for (final e in entries) if (!e.folder) e];
+    final files = [
+      for (final e in entries)
+        if (!e.folder) e,
+    ];
     if (files.isEmpty) return PreviewNotice(icon: AppIcons.zip, title: l10n.viewZipEmpty);
     final query = _query.trim().toLowerCase();
     final searching = query.isNotEmpty;
@@ -1055,10 +1060,12 @@ class _ZipPreviewState extends ConsumerState<_ZipPreview> {
     final List<Widget> rows;
     final String foot;
     if (searching) {
-      final found = [for (final e in files) if (e.path.toLowerCase().contains(query)) e];
+      final found = [
+        for (final e in files)
+          if (e.path.toLowerCase().contains(query)) e,
+      ];
       rows = [
-        for (final e in found)
-          _ZipFileRow(entry: e, subtitle: e.parent.isEmpty ? widget.artifact.name : e.parent),
+        for (final e in found) _ZipFileRow(entry: e, subtitle: e.parent.isEmpty ? widget.artifact.name : e.parent),
       ];
       foot = found.isEmpty ? '' : l10n.botsFileCount(found.length);
     } else {

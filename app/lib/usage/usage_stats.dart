@@ -137,13 +137,17 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   UsageStatsState build() {
     _loaded = _load();
     if (UsageBuild.active) _watch();
-    return const UsageStatsState();
+    return UsageStatsState(enabled: UsageBuild.active);
   }
 
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!ref.mounted) return;
+      if (!UsageBuild.active) {
+        state = const UsageStatsState(loaded: true, enabled: false);
+        return;
+      }
       final enabled = prefs.getBool(enabledKey) ?? true;
       DateTime? time(String key) => switch (prefs.getInt(key)) {
         final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
@@ -389,7 +393,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   /// flags (see [observesDaily]).
   Future<void> setEnabled(bool enabled) async {
     await _loaded;
-    if (!ref.mounted) return;
+    if (!ref.mounted || !UsageBuild.active) return;
     final local = !enabled && _v4Platform && UsageBuild.active ? ref.read(localConnectionProvider).value?.client : null;
     state = state.copyWith(enabled: enabled, noticed: true);
     String? daily;

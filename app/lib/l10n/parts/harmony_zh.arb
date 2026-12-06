@@ -92,7 +92,7 @@
   "harmonyUsageNotSent": "鸿蒙版暂不发送使用统计",
   "harmonyVoiceSystemHint": "使用系统的语音识别",
   "harmonyVoiceSystemHintChinese": "使用系统的语音识别，只认中文",
-  "harmonyVoiceAutoHint": "有 DeepSeek 账号或 API Key 时用 DeepSeek，否则用系统识别",
+  "harmonyVoiceAutoHint": "优先使用你设置的内网转写服务，也可以使用系统识别",
   "harmonyVoiceSystemUnavailable": "系统语音识别不可用",
   "harmonyNetworkRelayOnly": "当前版本走 Relay 中继，全程端到端加密。",
   "harmonyNetworkFallbackRelayOnly": "当前版本只走 Relay 中继",

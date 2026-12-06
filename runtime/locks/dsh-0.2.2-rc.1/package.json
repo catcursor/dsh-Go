@@ -4,5 +4,9 @@
     "debug": "4.4.3",
     "ms": "2.1.3",
     "zod": "4.4.3"
+  },
+  "overrides": {
+    "@modelcontextprotocol/client": "2.3.0",
+    "undici": "8.12.2"
   }
 }

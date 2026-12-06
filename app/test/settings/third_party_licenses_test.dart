@@ -216,10 +216,10 @@ void main() {
       ),
       (
         'Lodash',
-        'assets/licenses/lodash-4.17.21-LICENSE.txt',
-        'assets/tavern/lodash-4.17.21.min.js',
+        'assets/licenses/lodash-4.18.1-LICENSE.txt',
+        'assets/tavern/lodash-4.18.1.min.js',
         'f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc',
-        'a9705dfc47c0763380d851ab1801be6f76019f6b67e40e9b873f8b4a0603f7a9',
+        'a8d7e6291ad80256f976ace90824a71018d2f706992c9107b20bdced97bee27b',
       ),
       (
         'Zod',

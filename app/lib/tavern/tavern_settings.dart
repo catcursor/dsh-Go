@@ -73,7 +73,7 @@ class TavernSettings {
     this.novelIndent = true,
     this.islands = true,
     this.islandNoScripts = false,
-    this.islandOffline = false,
+    this.islandOffline = true,
     this.canvas = false,
     this.lowPower = false,
     this.costAlert = 0,
@@ -219,7 +219,6 @@ class TavernSettingsController extends Notifier<TavernSettings> {
   static const novelIndentKey = 'tavern.novelIndent';
   static const islandsKey = 'tavern.islands';
   static const islandNoScriptsKey = 'tavern.islandNoScripts';
-  static const islandOfflineKey = 'tavern.islandOffline';
   static const canvasKey = 'tavern.canvas';
   static const lowPowerKey = 'tavern.lowPower';
   static const costAlertKey = 'tavern.costAlert';
@@ -258,7 +257,6 @@ class TavernSettingsController extends Notifier<TavernSettings> {
         novelIndent: prefs.getBool(novelIndentKey) ?? true,
         islands: prefs.getBool(islandsKey) ?? true,
         islandNoScripts: prefs.getBool(islandNoScriptsKey) ?? false,
-        islandOffline: prefs.getBool(islandOfflineKey) ?? false,
         canvas: prefs.getBool(canvasKey) ?? false,
         lowPower: prefs.getBool(lowPowerKey) ?? false,
         costAlert: _within(prefs.getDouble(costAlertKey), tavernCostAlertRange, 0),
@@ -367,11 +365,6 @@ class TavernSettingsController extends Notifier<TavernSettings> {
   Future<void> setIslandNoScripts(bool on) async {
     state = state.copyWith(islandNoScripts: on);
     await _save((prefs) => prefs.setBool(islandNoScriptsKey, on));
-  }
-
-  Future<void> setIslandOffline(bool on) async {
-    state = state.copyWith(islandOffline: on);
-    await _save((prefs) => prefs.setBool(islandOfflineKey, on));
   }
 
   Future<void> setCanvas(bool on) async {

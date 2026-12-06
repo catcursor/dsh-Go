@@ -9,6 +9,7 @@ import 'package:dartssh2/dartssh2.dart';
 
 import '../../diagnostics/redact.dart';
 import '../../l10n/l10n.dart';
+import '../../runtime/local_network.dart';
 import '../link_status.dart';
 import 'remote_shell.dart';
 import 'ssh_host_config.dart';
@@ -106,6 +107,10 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell {
   final SSHClient _client;
 
   static Future<SshTransport> connect(SshConnectParams params, HostKeyCheck verifyHostKey) async {
+    final address = localNetworkAddress(params.host);
+    if (address == null) {
+      throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrAddressUnresponsive(params.host, params.port));
+    }
     List<SSHKeyPair>? identities;
     if (params.auth == SshAuthMethod.privateKey) {
       identities = await decodePrivateKey(params.secrets.privateKey ?? '', params.secrets.passphrase);
@@ -115,7 +120,7 @@ class DartSshTransport implements SshTransport, RemoteBootstrapShell {
 
     final SSHSocket socket;
     try {
-      socket = await SSHSocket.connect(params.host, params.port, timeout: params.connectTimeout);
+      socket = await SSHSocket.connect(address.address, params.port, timeout: params.connectTimeout);
     } on SocketException catch (e) {
       throw describeSocketError(e, params);
     } on TimeoutException {

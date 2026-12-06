@@ -10716,7 +10716,7 @@ class L10nZh extends L10n {
   String get harmonyVoiceSystemHintChinese => '使用系统的语音识别，只认中文';
 
   @override
-  String get harmonyVoiceAutoHint => '有 DeepSeek 账号或 API Key 时用 DeepSeek，否则用系统识别';
+  String get harmonyVoiceAutoHint => '优先使用你设置的内网转写服务，也可以使用系统识别';
 
   @override
   String get harmonyVoiceSystemUnavailable => '系统语音识别不可用';
@@ -21456,10 +21456,10 @@ class L10nZh extends L10n {
   String get speechListenFailed => '识别失败';
 
   @override
-  String get speechCloudNotice => '语音会发往 DeepSeek 识别；想本地识别，可换语音模型。';
+  String get speechCloudNotice => '正在用你设置的内网服务转写录音，可在设置里更换识别方式。';
 
   @override
-  String get speechCloudNotSetUp => '还没设置云端识别服务';
+  String get speechCloudNotSetUp => '还没设置自建转写服务';
 
   @override
   String get speechCallTile => '语音通话';
@@ -28881,10 +28881,10 @@ class L10nZh extends L10n {
   String get voiceModeEngine => '语音模型';
 
   @override
-  String get voiceModeAutoHint => '有 DeepSeek 账号或 API Key 时用 DeepSeek，否则用语音模型或系统识别';
+  String get voiceModeAutoHint => '优先使用你设置的内网转写服务，也可以使用手机上的语音识别';
 
   @override
-  String get voiceModeSystemHint => '使用手机设置中的识别服务';
+  String get voiceModeSystemHint => '在安卓上只使用设备上的识别服务';
 
   @override
   String get voiceModeEngineHint => '用引擎里的语音模型识别';
@@ -29093,10 +29093,10 @@ class L10nZh extends L10n {
   String get voiceModeDeepseekHint => '用 DeepSeek 的语音识别，登录的账号或 API Key 付费';
 
   @override
-  String get voiceModeCloud => '其他云端服务';
+  String get voiceModeCloud => '自建转写服务';
 
   @override
-  String get voiceModeCloudHint => 'OpenAI 兼容的语音转写接口，例如 Whisper、硅基流动';
+  String get voiceModeCloudHint => '本机或内网的 OpenAI 兼容语音转写接口';
 
   @override
   String get voiceCloudSection => '云端识别服务';

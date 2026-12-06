@@ -34,7 +34,7 @@ void registerThirdPartyLicenses({String? os}) {
     ], await rootBundle.loadString('assets/licenses/jquery-3.7.1-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(<String>[
       'Lodash',
-    ], await rootBundle.loadString('assets/licenses/lodash-4.17.21-LICENSE.txt'));
+    ], await rootBundle.loadString('assets/licenses/lodash-4.18.1-LICENSE.txt'));
     yield LicenseEntryWithLineBreaks(<String>[
       'Zod',
     ], await rootBundle.loadString('assets/licenses/zod-4.6.7-LICENSE.txt'));

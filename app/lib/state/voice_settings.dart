@@ -4,9 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'android_features.dart';
 import 'hosts_state.dart';
 
-/// How 语音输入 listens. [deepseek]: DeepSeek's recognizer (the signed-in account or
-/// the API key); [cloud]: an OpenAI-compatible service set up in 设置 › 语音; auto
-/// uses DeepSeek's when someone can pay for it, else as before.
+/// [deepseek] exists to migrate old preferences. [cloud] is the private ASR endpoint.
 enum VoiceMode { auto, deepseek, system, engine, cloud }
 
 /// [mode] as it works on HarmonyOS's own engine, which has no voice model: one
@@ -33,7 +31,8 @@ class VoiceSettingsController extends Notifier<VoiceMode> {
       final prefs = await SharedPreferences.getInstance();
       if (!ref.mounted) return;
       final stored = prefs.getString(preferenceKey);
-      state = VoiceMode.values.firstWhere((mode) => mode.name == stored, orElse: () => VoiceMode.auto);
+      final saved = VoiceMode.values.firstWhere((mode) => mode.name == stored, orElse: () => VoiceMode.auto);
+      state = saved == VoiceMode.deepseek ? VoiceMode.auto : saved;
     } catch (_) {
       // Unreadable preferences: stay on auto for this run.
     }

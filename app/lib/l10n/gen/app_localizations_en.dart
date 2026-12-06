@@ -11312,8 +11312,7 @@ class L10nEn extends L10n {
   String get harmonyVoiceSystemHintChinese => 'Uses the system\'s speech recognition, Chinese only';
 
   @override
-  String get harmonyVoiceAutoHint =>
-      'Uses DeepSeek when you\'re signed in or have an API key, otherwise the system\'s speech recognition';
+  String get harmonyVoiceAutoHint => 'Uses your private transcription service or the system’s speech recognition';
 
   @override
   String get harmonyVoiceSystemUnavailable => 'The system\'s speech recognition isn\'t available';
@@ -22628,10 +22627,11 @@ class L10nEn extends L10n {
   String get speechListenFailed => 'Couldn\'t recognize it';
 
   @override
-  String get speechCloudNotice => 'Audio is sent to DeepSeek. Switch to the voice model to keep it on-device.';
+  String get speechCloudNotice =>
+      'This recording goes to your private transcription service. You can change this in Settings.';
 
   @override
-  String get speechCloudNotSetUp => 'No cloud recognition service is set up';
+  String get speechCloudNotSetUp => 'No self-hosted transcription service is set up';
 
   @override
   String get speechCallTile => 'Voice call';
@@ -30406,11 +30406,10 @@ class L10nEn extends L10n {
   String get voiceModeEngine => 'Voice model';
 
   @override
-  String get voiceModeAutoHint =>
-      'Uses DeepSeek when you’re signed in or have an API key, otherwise the voice model or the phone’s service';
+  String get voiceModeAutoHint => 'Uses your private transcription service or the speech recognizer on this phone';
 
   @override
-  String get voiceModeSystemHint => 'Use the recognition service selected on this phone';
+  String get voiceModeSystemHint => 'On Android, use only the on-device recognition service';
 
   @override
   String get voiceModeEngineHint => 'Recognizes speech with the engine’s voice model';
@@ -30621,10 +30620,10 @@ class L10nEn extends L10n {
   String get voiceModeDeepseekHint => 'DeepSeek’s recognizer, paid by your signed-in account or API key';
 
   @override
-  String get voiceModeCloud => 'Another cloud service';
+  String get voiceModeCloud => 'Self-hosted transcription';
 
   @override
-  String get voiceModeCloudHint => 'An OpenAI-compatible transcription API, such as Whisper or SiliconFlow';
+  String get voiceModeCloudHint => 'An OpenAI-compatible transcription API on this device or your private network';
 
   @override
   String get voiceCloudSection => 'Cloud recognition service';

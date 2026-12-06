@@ -426,6 +426,12 @@ abstract class VoiceOutputSettingsController extends Notifier<CompanionVoiceSett
     return state ?? defaults;
   }
 
+  CompanionVoiceSettings _localSource(CompanionVoiceSettings settings) => switch (settings.source) {
+    CompanionVoiceSource.deepseek ||
+    CompanionVoiceSource.preset => settings.copyWith(source: CompanionVoiceSource.system),
+    _ => settings,
+  };
+
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -450,7 +456,7 @@ abstract class VoiceOutputSettingsController extends Notifier<CompanionVoiceSett
       } on Object {
         // No secure storage (tests, a broken keystore): no keys, nothing else lost.
       }
-      if (ref.mounted && state == null) state = settings;
+      if (ref.mounted && state == null) state = _localSource(settings);
     } on Object {
       if (ref.mounted && state == null) state = defaults;
     }
@@ -458,6 +464,7 @@ abstract class VoiceOutputSettingsController extends Notifier<CompanionVoiceSett
 
   Future<void> update(CompanionVoiceSettings next) async {
     final before = state;
+    next = _localSource(next);
     state = next;
     final prefs = await SharedPreferences.getInstance();
     if (before?.on != next.on) await prefs.setBool(_onKey, next.on);

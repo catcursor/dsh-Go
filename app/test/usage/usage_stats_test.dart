@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:dsh_app/phone/phone_channel.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/usage/usage_ledger.dart';
 import 'package:dsh_app/usage/usage_net.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../chat/support/harness.dart' show NoLocalEngine;
 import 'support.dart';
 
 const noticed = {UsageStatsController.noticedKey: true};
@@ -50,6 +52,7 @@ Future<ProviderContainer> start({
         phone: phone,
         device: phoneFacts,
       ),
+      localConnectionProvider.overrideWith(NoLocalEngine.new),
       if (platform != null) operatingSystemProvider.overrideWithValue(platform),
     ],
   );
@@ -113,6 +116,19 @@ void main() {
     resume = null;
   });
   tearDown(() => UsageBuild.active = wasActive);
+
+  test('the shipped build ignores an older opt-in to usage reporting', () async {
+    expect(wasActive, isFalse);
+    UsageBuild.active = false;
+    final c = await start(platform: 'android', prefs: {UsageStatsController.enabledKey: true});
+    expect(c.read(usageStatsProvider).enabled, isFalse);
+    expect(c.usage.observesDaily, isFalse);
+    await c.usage.setEnabled(true);
+    await c.usage.foreground();
+    expect(c.read(usageStatsProvider).enabled, isFalse);
+    expect(resume, isNull);
+    expect(http.requests, isEmpty);
+  });
 
   test('Android daily activity is on by default; off leaves only that, on the same install id', () async {
     now = DateTime.utc(2026, 10, 28, 9);

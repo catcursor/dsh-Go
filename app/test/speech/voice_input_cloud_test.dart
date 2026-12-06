@@ -48,7 +48,7 @@ class _Rig {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('automatic: DeepSeek records, recognizes, and fills the draft', (tester) async {
+  testWidgets('automatic: the private service recognizes the recording and fills the draft', (tester) async {
     final cloud = FakeCloud('你好世界');
     final rig = _Rig(mode: VoiceMode.auto, cloud: cloud);
     rig.input.selection = const TextSelection.collapsed(offset: 3);
@@ -90,18 +90,18 @@ void main() {
     expect(rig.input.text, before);
   });
 
-  testWidgets('automatic sends audio to DeepSeek unasked: said once, with 更换', (tester) async {
+  testWidgets('automatic announces the configured private service once, with 更换', (tester) async {
     final rig = _Rig(mode: VoiceMode.auto, cloud: FakeCloud());
     await rig.voice.start();
     await tester.pump();
     await rig.voice.stop();
     await rig.voice.start();
     await tester.pump();
-    final notices = rig.messages.where((m) => m.change && m.text.contains('DeepSeek')).toList();
+    final notices = rig.messages.where((m) => m.change && m.text.contains('内网服务')).toList();
     expect(notices, hasLength(1));
   });
 
-  testWidgets('automatic without anyone to pay: the phone service as before', (tester) async {
+  testWidgets('automatic without a private service uses the phone recognizer', (tester) async {
     final rig = _Rig(mode: VoiceMode.auto);
     await rig.voice.start();
     expect(rig.voice.engine, VoiceEngine.system);

@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -55,7 +54,7 @@ const tavernLibraryNames = ['jQuery', 'lodash', 'zod', 'YAML'];
 final tavernCanvasLibrariesProvider = FutureProvider<List<String>>(
   (ref) async => [
     await rootBundle.loadString('assets/tavern/jquery-3.7.1.min.js'),
-    await rootBundle.loadString('assets/tavern/lodash-4.17.21.min.js'),
+    await rootBundle.loadString('assets/tavern/lodash-4.18.1.min.js'),
     await rootBundle.loadString('assets/tavern/zod-4.6.7.min.js'),
     await rootBundle.loadString('assets/tavern/yaml-2.9.1.min.js'),
   ],
@@ -524,7 +523,7 @@ class _TavernCanvasViewState extends ConsumerState<TavernCanvasView> {
     });
   }
 
-  /// The page itself stays put; a link opens outside the app.
+  /// Keep the card in its local document.
   NavigationDecision _onNavigation(NavigationRequest request) {
     final url = request.url;
     // Its own page, loaded from its base URL (WebKit asks for that load).
@@ -533,11 +532,6 @@ class _TavernCanvasViewState extends ConsumerState<TavernCanvasView> {
         url.startsWith('data:') ||
         url.startsWith('about:srcdoc')) {
       return NavigationDecision.navigate;
-    }
-    if (!request.isMainFrame) return NavigationDecision.navigate;
-    final uri = Uri.tryParse(url);
-    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
-      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false));
     }
     return NavigationDecision.prevent;
   }

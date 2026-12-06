@@ -19887,7 +19887,7 @@ abstract class L10n {
   /// No description provided for @harmonyVoiceAutoHint.
   ///
   /// In zh, this message translates to:
-  /// **'有 DeepSeek 账号或 API Key 时用 DeepSeek，否则用系统识别'**
+  /// **'优先使用你设置的内网转写服务，也可以使用系统识别'**
   String get harmonyVoiceAutoHint;
 
   /// No description provided for @harmonyVoiceSystemUnavailable.
@@ -39423,13 +39423,13 @@ abstract class L10n {
   /// No description provided for @speechCloudNotice.
   ///
   /// In zh, this message translates to:
-  /// **'语音会发往 DeepSeek 识别；想本地识别，可换语音模型。'**
+  /// **'正在用你设置的内网服务转写录音，可在设置里更换识别方式。'**
   String get speechCloudNotice;
 
   /// No description provided for @speechCloudNotSetUp.
   ///
   /// In zh, this message translates to:
-  /// **'还没设置云端识别服务'**
+  /// **'还没设置自建转写服务'**
   String get speechCloudNotSetUp;
 
   /// No description provided for @speechCallTile.
@@ -52713,13 +52713,13 @@ abstract class L10n {
   /// No description provided for @voiceModeAutoHint.
   ///
   /// In zh, this message translates to:
-  /// **'有 DeepSeek 账号或 API Key 时用 DeepSeek，否则用语音模型或系统识别'**
+  /// **'优先使用你设置的内网转写服务，也可以使用手机上的语音识别'**
   String get voiceModeAutoHint;
 
   /// No description provided for @voiceModeSystemHint.
   ///
   /// In zh, this message translates to:
-  /// **'使用手机设置中的识别服务'**
+  /// **'在安卓上只使用设备上的识别服务'**
   String get voiceModeSystemHint;
 
   /// No description provided for @voiceModeEngineHint.
@@ -53097,13 +53097,13 @@ abstract class L10n {
   /// No description provided for @voiceModeCloud.
   ///
   /// In zh, this message translates to:
-  /// **'其他云端服务'**
+  /// **'自建转写服务'**
   String get voiceModeCloud;
 
   /// No description provided for @voiceModeCloudHint.
   ///
   /// In zh, this message translates to:
-  /// **'OpenAI 兼容的语音转写接口，例如 Whisper、硅基流动'**
+  /// **'本机或内网的 OpenAI 兼容语音转写接口'**
   String get voiceModeCloudHint;
 
   /// No description provided for @voiceCloudSection.

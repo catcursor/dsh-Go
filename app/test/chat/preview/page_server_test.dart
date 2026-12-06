@@ -52,6 +52,15 @@ void main() {
     expect(asked, ['/home/me/site/assets/app.css']);
   });
 
+  test('HTML previews confine scripts and network requests to local page assets', () async {
+    File('${dir.path}/index.html').writeAsStringSync('<h1>Preview</h1>');
+    final (status, body, headers) = await get(server.urlOf('/home/me/site/index.html'));
+    expect(status, 200);
+    expect(body, '<h1>Preview</h1>');
+    expect(headers.value('content-security-policy'), contains("connect-src 'self'; form-action 'self'"));
+    expect(headers.value('x-dns-prefetch-control'), 'off');
+  });
+
   test('names with spaces and CJK survive the round trip', () async {
     File('${dir.path}/图 1.svg').writeAsStringSync('<svg/>');
     final url = server.urlOf('/home/me/出图/图 1.svg');

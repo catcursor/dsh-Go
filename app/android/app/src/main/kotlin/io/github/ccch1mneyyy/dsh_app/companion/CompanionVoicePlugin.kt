@@ -112,14 +112,17 @@ class CompanionVoicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (status != TextToSpeech.SUCCESS) return false
         return runCatching {
             val locale = Locale.forLanguageTag(language)
-            val ok = engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
-            ok && engine.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE
+            val localVoices = engine.voices.orEmpty().filter { !it.isNetworkConnectionRequired }
+            val voice = localVoices.firstOrNull { it.locale == locale }
+                ?: localVoices.firstOrNull { it.locale.language == locale.language }
+                ?: return false
+            engine.setVoice(voice) == TextToSpeech.SUCCESS
         }.getOrDefault(false)
     }
 
     private fun speak(call: MethodCall): Boolean {
         val engine = tts ?: return false
-        if (status != TextToSpeech.SUCCESS) return false
+        if (status != TextToSpeech.SUCCESS || engine.voice?.isNetworkConnectionRequired != false) return false
         val id = call.argument<String>("id") ?: return false
         val text = call.argument<String>("text") ?: return false
         engine.setSpeechRate((call.argument<Double>("rate") ?: 1.0).toFloat())

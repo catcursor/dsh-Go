@@ -75,7 +75,6 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import 'diff_view.dart' show DiffLineKind, parseUnifiedDiff;
 import 'markdown_blocks.dart' show MarkdownReplyScope;
-import 'mermaid_preview.dart';
 
 /// 超过该长度不做语法高亮(纯等宽渲染),避免大输出卡顿。
 const _kHighlightMaxChars = 20000;
@@ -667,14 +666,7 @@ class _CodeBlockState extends State<CodeBlock> {
                               : AppType.monoLabel(color: colors.onSurfaceVariant),
                         ),
                       ),
-                      if (widget.replyActions && _mermaid)
-                        _HeaderButton(
-                          icon: AppIcons.preview,
-                          label: l10n.chatPreview,
-                          onTap: () => Navigator.of(context).push(MermaidPreviewPage.route(source: code)),
-                        )
-                      else if (widget.replyActions)
-                        _wrapControl(l10n),
+                      if (widget.replyActions) _wrapControl(l10n),
                       _copyButton,
                       const SizedBox(width: 8),
                     ],
@@ -693,13 +685,11 @@ class _CodeBlockState extends State<CodeBlock> {
 /// 标题条上带字的按钮高:28,字号放大时跟着长,字不被裁。
 double _headerButtonHeight(BuildContext context) => math.max(28, MediaQuery.textScalerOf(context).scale(12) * 1.35 + 8);
 
-/// 代码井标题条上的小按钮(「自动换行」开关、「预览」):28 高、与「复制」
-/// 同一套留白;只有图标时是 28 的方形点按区。
+/// 代码井里「自动换行」开关的点按区与「复制」按钮对齐。
 class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({required this.icon, required this.onTap, this.label, this.tooltip, this.selected = false});
+  const _HeaderButton({required this.icon, required this.onTap, this.tooltip, this.selected = false});
 
   final IconData icon;
-  final String? label;
   final String? tooltip;
   final bool selected;
   final VoidCallback onTap;
@@ -708,7 +698,6 @@ class _HeaderButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = selected ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
-    final text = label;
     Widget button = InkWell(
       onTap: onTap,
       customBorder: const StadiumBorder(),
@@ -718,30 +707,14 @@ class _HeaderButton extends StatelessWidget {
         curve: AppMotion.std,
         builder: (context, animatedColor, _) {
           final ink = animatedColor ?? color;
-          return SizedBox(
-            height: text == null ? 28 : _headerButtonHeight(context),
-            width: text == null ? 28 : null,
-            child: text == null
-                ? Icon(icon, size: 16, color: ink)
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 14, color: ink),
-                        const SizedBox(width: 4),
-                        Text(text, style: theme.textTheme.labelSmall?.copyWith(color: ink, fontSize: 12)),
-                      ],
-                    ),
-                  ),
-          );
+          return SizedBox.square(dimension: 28, child: Icon(icon, size: 16, color: ink));
         },
       ),
     );
-    final hint = tooltip ?? label;
+    final hint = tooltip;
     button = Semantics(
       button: true,
-      toggled: label == null ? selected : null,
+      toggled: selected,
       label: hint,
       excludeSemantics: true,
       onTap: onTap,

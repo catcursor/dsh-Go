@@ -161,7 +161,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               SettingsTile(title: voiceModeLabel(l10n, VoiceMode.system), subtitle: l10n.iosVoiceSystemHint),
             if (!wordsForIos)
               for (final mode in VoiceMode.values)
-                if (!harmonyLocal || mode != VoiceMode.engine)
+                if (mode != VoiceMode.deepseek && (!harmonyLocal || mode != VoiceMode.engine))
                   Semantics(
                     checked: selected == mode,
                     inMutuallyExclusiveGroup: true,
@@ -356,13 +356,13 @@ class _CloudAsrFormState extends ConsumerState<_CloudAsrForm> {
             FormFieldBlock(
               label: l10n.companionVoiceBase,
               helper: l10n.voiceCloudBaseHelper,
-              child: field(_base, 'https://api.siliconflow.cn/v1', url: true),
+              child: field(_base, 'https://10.0.0.2/v1', url: true),
             ),
             FormFieldBlock(label: 'API Key', child: field(_key, 'sk-…', secret: true)),
             FormFieldBlock(
               label: l10n.companionVoiceModel,
               helper: l10n.voiceCloudModelHelper,
-              child: field(_model, 'FunAudioLLM/SenseVoiceSmall'),
+              child: field(_model, 'qwen3-asr'),
             ),
           ],
         ),

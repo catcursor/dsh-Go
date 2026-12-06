@@ -1,13 +1,10 @@
 package io.github.ccch1mneyyy.dsh_app.mlkit
 
 import android.content.Context
-import com.google.mlkit.common.MlKit
 
-/** Called only when opening the pairing scanner or admitting an enabled OCR job. */
+/** Blocks the native OCR and QR SDK, whose telemetry bypasses Dart networking. */
 internal object MlKitRuntime {
-    private val initialization = MlKitInitialization()
-
-    fun initialize(context: Context) {
-        initialization.ensureInitialized { MlKit.initialize(context.applicationContext) }
+    fun initialize(@Suppress("UNUSED_PARAMETER") context: Context) {
+        throw UnsupportedOperationException("The Google ML Kit SDK is disabled in this build")
     }
 }

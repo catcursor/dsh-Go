@@ -6,15 +6,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../state/app_info.dart';
 import 'usage_ledger.dart';
 
 /// `--dart-define=DSH_USAGE_ENDPOINT=https://…` points a build elsewhere
-/// (HTTPS, or plain HTTP on loopback for a test server). It also turns the
-/// statistics on in a debug or profile build.
+/// (HTTPS, or plain HTTP on loopback for a test server).
 const _endpointOverride = String.fromEnvironment('DSH_USAGE_ENDPOINT');
 
 /// The share host's endpoint (services/share-worker), contracts v1 to v3.
@@ -38,11 +36,9 @@ Uri? usageEndpointFrom(String text) {
   return uri.scheme == 'https' || (uri.scheme == 'http' && loopback) ? uri : null;
 }
 
-/// Whether this build counts and reports at all: release builds, and builds
-/// pointed at a test endpoint. Debug runs and tests stay out of the numbers
-/// (tests switch it on where they check it).
+/// This fork never starts collection. Tests can exercise the ledger with fake IO.
 abstract final class UsageBuild {
-  static bool active = kReleaseMode || usageEndpointFrom(_endpointOverride) != null;
+  static bool active = false;
 }
 
 /// One POST; a seam so tests never touch the network.

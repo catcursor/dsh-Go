@@ -356,8 +356,8 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is MarkdownBody && w.text.contains('好感')), findsOneWidget);
   });
 
-  testWidgets('酒馆设置 › 安全 keeps the two protections, off until chosen', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+  testWidgets('酒馆设置 › 安全 keeps pages offline even with an older opt-out', (tester) async {
+    SharedPreferences.setMockInitialValues({'tavern.islandOffline': false});
     tester.view.physicalSize = const Size(390, 844) * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -373,16 +373,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final key in ['tavern-island-no-scripts', 'tavern-island-offline']) {
-      await tester.scrollUntilVisible(find.byKey(ValueKey(key)), 300, scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      final tile = find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Switch));
-      expect(tester.widget<Switch>(tile).value, isFalse, reason: key);
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-    }
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool(TavernSettingsController.islandNoScriptsKey), isTrue);
-    expect(prefs.getBool(TavernSettingsController.islandOfflineKey), isTrue);
+    final offline = find.byKey(const ValueKey('tavern-island-offline'));
+    await tester.scrollUntilVisible(offline, 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    final toggle = tester.widget<Switch>(find.descendant(of: offline, matching: find.byType(Switch)));
+    expect(toggle.value, isTrue);
+    expect(toggle.onChanged, isNull);
   });
 }

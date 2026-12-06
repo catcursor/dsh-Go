@@ -203,6 +203,16 @@ class PageServer {
     response.headers
       ..contentType = ContentType.parse(pageContentType(path))
       ..set(HttpHeaders.acceptRangesHeader, 'bytes');
+    if (response.headers.contentType?.mimeType == 'text/html') {
+      response.headers
+        ..set('X-DNS-Prefetch-Control', 'off')
+        ..set(
+          'Content-Security-Policy',
+          "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; "
+              "style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; "
+              "frame-src 'self' data: blob:; base-uri 'self'; object-src 'none'",
+        );
+    }
     // A <video> or <audio> in the page seeks by range.
     final range = parseByteRange(request.headers.value(HttpHeaders.rangeHeader), length);
     var start = 0;

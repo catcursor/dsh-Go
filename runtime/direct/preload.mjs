@@ -6,6 +6,7 @@ import { createPaths } from './paths.mjs';
 import { installLookup } from './dns.mjs';
 import { installCommands } from './processes.mjs';
 import { installModules } from './modules.mjs';
+import './local-network.mjs';
 
 const rootfs = fileURLToPath(import.meta.url).replace(/\/opt\/dsh-go\/direct\/preload\.mjs$/u, '');
 try {
