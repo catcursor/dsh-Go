@@ -687,24 +687,24 @@
           "before": "1b279593ef19f7ca2c7b46893bd897424b1fc8a5c0e0644140dbba0e488f9f99"
         },
         "node_modules/@modelcontextprotocol/client/dist/stdio.cjs": {
-          "after": "4addd12b80580f18a024a14ee55d9007da6df937c594a07a590f731d6bef8d1d",
-          "before": "a969d41733f483c4b520bd479d70efb0a12908d42d4287f601e16ece74234b19"
+          "after": "1188a403df05ef6fce7e51567df43c058d50efe2fef0348e38a17b989cdb3ab7",
+          "before": "da4e16be19801e329741bec6d51fc483bb3aa79a9cd6e3c65cb37feefe183708"
         },
         "node_modules/@modelcontextprotocol/client/dist/stdio.mjs": {
-          "after": "b04d2db0feb4a733b68bab98abc15ae85d8ba81bd474fd9e30bd5e04b5ba50ea",
-          "before": "26bba09797abb03929888ce234141ab89e5456a8ff3cdf5fadcb522d42f4ba3e"
+          "after": "879e05bb3b8fc8a53fc0cb210583efb6efc77e8fd9090fa31f428f887ef36f5c",
+          "before": "af887c8972a37b8c3fcc78192d8f1d56c099bf8ca365f4843ec51ced6f5650da"
         }
       }
     },
     "ohos-mcp-start-close.diff": {
       "0.2.2-rc.1": {
         "node_modules/@modelcontextprotocol/client/dist/stdio.cjs": {
-          "after": "d6e7cd153e9edc99a852eba3b480eba42bfef2569d03e61e6a16beaf4f7c9f55",
-          "before": "4addd12b80580f18a024a14ee55d9007da6df937c594a07a590f731d6bef8d1d"
+          "after": "bf4bfe33b6fa00123bc376b87bbafe7fedf6a08edba99f8816634541956001d6",
+          "before": "1188a403df05ef6fce7e51567df43c058d50efe2fef0348e38a17b989cdb3ab7"
         },
         "node_modules/@modelcontextprotocol/client/dist/stdio.mjs": {
-          "after": "8a3320ea65d4846346cf714f98ebad70450147c84bf18ea441ab87bfd06cbae6",
-          "before": "b04d2db0feb4a733b68bab98abc15ae85d8ba81bd474fd9e30bd5e04b5ba50ea"
+          "after": "6756e2c297b1889faf14b0b520c228b6a9d06753f368738d69cdfc0ed0bfe1b4",
+          "before": "879e05bb3b8fc8a53fc0cb210583efb6efc77e8fd9090fa31f428f887ef36f5c"
         }
       }
     },
