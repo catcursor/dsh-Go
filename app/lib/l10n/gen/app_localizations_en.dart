@@ -22628,7 +22628,7 @@ class L10nEn extends L10n {
 
   @override
   String get speechCloudNotice =>
-      'This recording goes to your private transcription service. You can change this in Settings.';
+      'This recording goes to the transcription service you configured. You can change this in Settings.';
 
   @override
   String get speechCloudNotSetUp => 'No self-hosted transcription service is set up';
@@ -30406,7 +30406,7 @@ class L10nEn extends L10n {
   String get voiceModeEngine => 'Voice model';
 
   @override
-  String get voiceModeAutoHint => 'Uses your private transcription service or the speech recognizer on this phone';
+  String get voiceModeAutoHint => 'Uses your configured transcription service or the speech recognizer on this phone';
 
   @override
   String get voiceModeSystemHint => 'On Android, use only the on-device recognition service';
@@ -30623,7 +30623,7 @@ class L10nEn extends L10n {
   String get voiceModeCloud => 'Self-hosted transcription';
 
   @override
-  String get voiceModeCloudHint => 'An OpenAI-compatible transcription API on this device or your private network';
+  String get voiceModeCloudHint => 'Uses the OpenAI-compatible transcription endpoint you specify';
 
   @override
   String get voiceCloudSection => 'Cloud recognition service';

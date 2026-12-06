@@ -7,10 +7,10 @@ import org.junit.Test
 class GuestDnsTest {
     private fun pick(vararg addresses: String) = GuestSetup.pickDns(addresses.map(InetAddress::getByName))
 
-    @Test fun fallsBackToLoopbackWhenNoPrivateResolversExist() {
+    @Test fun fallsBackToLoopbackWhenNoResolvableAddressWasProvided() {
         assertEquals(listOf("127.0.0.1"), pick())
-        assertEquals(listOf("127.0.0.1"), pick("1.1.1.1", "2001:4860:4860::8888"))
-        assertEquals(listOf("192.168.1.1", "100.64.10.10"), pick("1.1.1.1", "192.168.1.1", "100.64.10.10"))
+        assertEquals(listOf("127.0.0.1"), pick("0.0.0.0", "fe80::1"))
+        assertEquals(listOf("1.1.1.1", "192.168.1.1"), pick("1.1.1.1", "192.168.1.1", "100.64.10.10"))
     }
 
     @Test fun capsNetworkDnsAtTwoAndKeepsIpv4First() {

@@ -107,4 +107,4 @@ jobs:
             release-assets/dsh-go-privacy-arm64.apk release-assets/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
             --title "DSH Go Privacy ${GITHUB_REF_NAME#privacy-}" \
-            --notes 'ARM64 Android build for local models and transcription. Installs alongside the official app as DSH Go 测试.'
+            --notes 'ARM64 Android build with user-configured model and transcription endpoints, including public HTTPS addresses. Installs alongside the official app as DSH Go 测试.'

@@ -21456,7 +21456,7 @@ class L10nZh extends L10n {
   String get speechListenFailed => '识别失败';
 
   @override
-  String get speechCloudNotice => '正在用你设置的内网服务转写录音，可在设置里更换识别方式。';
+  String get speechCloudNotice => '正在用你设置的服务转写录音，可在设置里更换识别方式。';
 
   @override
   String get speechCloudNotSetUp => '还没设置自建转写服务';
@@ -28881,7 +28881,7 @@ class L10nZh extends L10n {
   String get voiceModeEngine => '语音模型';
 
   @override
-  String get voiceModeAutoHint => '优先使用你设置的内网转写服务，也可以使用手机上的语音识别';
+  String get voiceModeAutoHint => '优先使用你设置的转写服务，也可以使用手机上的语音识别';
 
   @override
   String get voiceModeSystemHint => '在安卓上只使用设备上的识别服务';
@@ -29096,7 +29096,7 @@ class L10nZh extends L10n {
   String get voiceModeCloud => '自建转写服务';
 
   @override
-  String get voiceModeCloudHint => '本机或内网的 OpenAI 兼容语音转写接口';
+  String get voiceModeCloudHint => '使用你指定的 OpenAI 兼容语音转写接口';
 
   @override
   String get voiceCloudSection => '云端识别服务';

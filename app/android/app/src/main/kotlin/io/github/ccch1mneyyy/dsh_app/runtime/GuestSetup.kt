@@ -241,16 +241,9 @@ object GuestSetup {
         return writeResolvConf(rootfs, pickDns(addresses), replace).copy(networkRead = networkRead)
     }
 
-    /** Use private resolvers from the active network, preferring IPv4. */
+    /** Use the device's active network resolvers, preferring IPv4. */
     fun pickDns(addrs: List<InetAddress>): List<String> {
-        val network = addrs.filter { address ->
-            val bytes = address.address
-            address.isLoopbackAddress || if (address is Inet4Address) {
-                address.isSiteLocalAddress || (bytes[0].toInt() == 100 && bytes[1].toInt() in 64..127)
-            } else {
-                (bytes[0].toInt() and 0xfe) == 0xfc
-            }
-        }
+        val network = addrs.filterNot { it.isLinkLocalAddress || it.isAnyLocalAddress || it.isMulticastAddress }
             .sortedBy { if (it is Inet4Address) 0 else 1 }
             .mapNotNull { it.hostAddress?.substringBefore('%') }.distinct().take(2)
         return network.ifEmpty { listOf("127.0.0.1") }

@@ -45,4 +45,18 @@ void main() {
       await expectLater(redirected.close(), throwsA(isA<SocketException>()));
     }, LocalNetworkHttpOverrides());
   });
+
+  test('a configured client connects to its own origin and rejects a different one', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) => request.response.close());
+    final base = Uri.parse('http://localhost:${server.port}');
+    final client = forConfiguredEndpoint(base, HttpClient.new);
+    addTearDown(() => client.close(force: true));
+    final request = await client.getUrl(base.resolve('/v1/audio/transcriptions'));
+    final response = await request.close();
+    expect(response.statusCode, HttpStatus.ok);
+    await response.drain<void>();
+    await expectLater(client.getUrl(base.replace(host: '127.0.0.1')), throwsA(isA<SocketException>()));
+  });
 }

@@ -1,0 +1,48 @@
+--- a/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
+@@ -1989,6 +1989,8 @@
+ 	auxiliary.observer.observe({ type: "http", status: response.status });
+ 	return response;
+ }
++// The Android launcher supplies this scope. Other targets keep their transport.
++const withConfiguredEndpoint = globalThis[Symbol.for("dsh-go.withConfiguredModelEndpoint")] ?? ((_endpoint, operation) => operation());
+ var PiAiAdapter = class extends LlmAdapter {
+ 	dshGoCompanionScreenImage = true;
+ 	config;
+@@ -2172,7 +2174,7 @@
+ 					} else if (message.role === "toolResult" && message.toolName === "") message.toolName = "unknown";
+ 				}
+ 				const usageEvidence = {};
+-				const iterator = toStreamChunks(snapshot.models.streamSimple(model, context, {
++				const iterator = withConfiguredEndpoint(profile.baseURL, () => toStreamChunks(snapshot.models.streamSimple(model, context, {
+ 					onProviderStreamEvent: event => observedPiUsage(event, usageEvidence),
+ 					...auxiliary === void 0 ? {} : { fetch: (input, init) => companionScreenFetch(auxiliary, input, init) },
+ 					...profileOptions(profile, reasoning, apiKey),
+@@ -2181,11 +2183,11 @@
+ 					...options.sessionId === void 0 ? {} : { sessionId: String(options.sessionId) },
+ 					signal: watchdog.signal,
+ 					headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders)
+-				}), model.contextWindow, options.signal, model.id, usageEvidence)[Symbol.asyncIterator]();
++				}), model.contextWindow, options.signal, model.id, usageEvidence)[Symbol.asyncIterator]());
+ 				let exhausted = false;
+ 				try {
+ 					while (true) {
+-						const result = await watchdog.next(iterator);
++						const result = await withConfiguredEndpoint(profile.baseURL, () => watchdog.next(iterator));
+ 						if (result.done) {
+ 							// Preserve usage chunks, then recheck acceptance of this prepared screen request.
+ 							auxiliary?.guard();
+@@ -2607,11 +2609,11 @@
+ 			if (apiKey !== void 0) headers.set("x-api-key", apiKey);
+ 		} else if (apiKey !== void 0) headers.set("authorization", `Bearer ${apiKey}`);
+ 		for (const [name, value] of Object.entries(attributionHeaders())) headers.set(name, value);
+-		response = await fetch(url, {
++		response = await withConfiguredEndpoint(request.baseURL, () => fetch(url, {
+ 			method: "GET",
+ 			headers,
+ 			...request.signal === void 0 ? {} : { signal: request.signal }
+-		});
++		}));
+ 	} catch (error) {
+ 		if (request.signal?.aborted) throw new LlmError("model discovery aborted by caller", "ABORTED", { cause: error });
+ 		throw new LlmError(`could not reach ${url}`, "DISCOVERY_FAILED", { cause: error });

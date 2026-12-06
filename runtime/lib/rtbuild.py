@@ -1007,7 +1007,7 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
         E[path] = Entry("symlink", 0o777, link=target, origin="overlay")
 
     f("etc/resolv.conf",
-      "# The app may replace this with the device's private DNS servers.\n"
+      "# The app may replace this with the device's active DNS servers.\n"
       "nameserver 127.0.0.1\n"
       "options timeout:2 attempts:2\n")
     f("etc/hosts", "127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n")

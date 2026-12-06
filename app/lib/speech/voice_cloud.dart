@@ -73,13 +73,15 @@ class OpenAiVoiceCloud implements VoiceCloud {
 
   @override
   Future<String> transcribe(Uint8List wav) async {
-    final base = settings.base.trim().replaceAll(RegExp(r'/+$'), '');
-    final endpoint = Uri.tryParse('$base/audio/transcriptions');
-    if (endpoint == null ||
-        (endpoint.scheme != 'http' && endpoint.scheme != 'https') ||
-        localNetworkAddress(endpoint.host) == null) {
+    final base = Uri.tryParse(settings.base.trim());
+    if (base == null ||
+        (base.scheme != 'http' && base.scheme != 'https') ||
+        base.host.isEmpty ||
+        base.userInfo.isNotEmpty ||
+        base.hasFragment) {
       throw const DeepSeekSpeechError(DeepSeekSpeechFailure.insecure);
     }
+    final endpoint = base.replace(path: '${base.path.replaceAll(RegExp(r'/+$'), '')}/audio/transcriptions');
     final request = http.MultipartRequest('POST', endpoint)
       ..followRedirects = false
       ..fields['model'] = settings.model.trim()
@@ -87,10 +89,10 @@ class OpenAiVoiceCloud implements VoiceCloud {
       ..files.add(http.MultipartFile.fromBytes('file', wav, filename: 'speech.wav'));
     if (settings.key.trim().isNotEmpty) {
       // Never a key in the clear over the network.
-      if (!cloudBaseSafe(base)) throw const DeepSeekSpeechError(DeepSeekSpeechFailure.insecure);
+      if (!cloudBaseSafe(settings.base)) throw const DeepSeekSpeechError(DeepSeekSpeechFailure.insecure);
       request.headers['authorization'] = 'Bearer ${settings.key.trim()}';
     }
-    final client = _client();
+    final client = forConfiguredEndpoint(endpoint, _client);
     final http.Response response;
     try {
       // One deadline for the headers and the body together.
@@ -126,7 +128,7 @@ class OpenAiVoiceCloud implements VoiceCloud {
   }
 }
 
-/// Automatic mode uses the configured private service, then on-device recognition.
+/// Automatic mode uses the configured service, then on-device recognition.
 typedef VoiceCloudResolver = Future<VoiceCloud?> Function(VoiceMode mode);
 
 final voiceCloudProvider = Provider<VoiceCloudResolver>((ref) {
@@ -173,7 +175,7 @@ class EngineVoiceCloud implements VoiceCloud {
   }
 }
 
-/// Calls use the configured private service or the engine voice model.
+/// Calls use the configured service or the engine voice model.
 final callRecognizerProvider = Provider<Future<VoiceCloud?> Function()>((ref) {
   return () async {
     final mode = await ref.read(voiceSettingsProvider.notifier).ready();
@@ -192,8 +194,10 @@ final callRecognizerProvider = Provider<Future<VoiceCloud?> Function()>((ref) {
 
     return switch (mode) {
       VoiceMode.engine => await engine() ?? await cloud(VoiceMode.cloud),
-      VoiceMode.auto || VoiceMode.cloud || VoiceMode.deepseek || VoiceMode.system =>
-        await cloud(VoiceMode.cloud) ?? await engine(),
+      VoiceMode.auto ||
+      VoiceMode.cloud ||
+      VoiceMode.deepseek ||
+      VoiceMode.system => await cloud(VoiceMode.cloud) ?? await engine(),
     };
   };
 });

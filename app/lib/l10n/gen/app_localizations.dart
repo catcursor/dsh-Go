@@ -39423,7 +39423,7 @@ abstract class L10n {
   /// No description provided for @speechCloudNotice.
   ///
   /// In zh, this message translates to:
-  /// **'正在用你设置的内网服务转写录音，可在设置里更换识别方式。'**
+  /// **'正在用你设置的服务转写录音，可在设置里更换识别方式。'**
   String get speechCloudNotice;
 
   /// No description provided for @speechCloudNotSetUp.
@@ -52713,7 +52713,7 @@ abstract class L10n {
   /// No description provided for @voiceModeAutoHint.
   ///
   /// In zh, this message translates to:
-  /// **'优先使用你设置的内网转写服务，也可以使用手机上的语音识别'**
+  /// **'优先使用你设置的转写服务，也可以使用手机上的语音识别'**
   String get voiceModeAutoHint;
 
   /// No description provided for @voiceModeSystemHint.
@@ -53103,7 +53103,7 @@ abstract class L10n {
   /// No description provided for @voiceModeCloudHint.
   ///
   /// In zh, this message translates to:
-  /// **'本机或内网的 OpenAI 兼容语音转写接口'**
+  /// **'使用你指定的 OpenAI 兼容语音转写接口'**
   String get voiceModeCloudHint;
 
   /// No description provided for @voiceCloudSection.

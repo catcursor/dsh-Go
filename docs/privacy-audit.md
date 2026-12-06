@@ -11,12 +11,12 @@
 | 优先级 | 上游行为 | 局域网版处理 |
 | --- | --- | --- |
 | 高 | 随包的 `session-log-deepseek` 默认启用，可以在官方 DeepSeek 模型请求里附加 `dsh_session_log`，传入普通消息以外的会话事件。 | 本地引擎启动配置关闭该插件，应用移除对应上传设置入口。正常模型请求仍可发往配置的局域网服务。见 [`rtbuild.py`](../runtime/lib/rtbuild.py)。 |
-| 高 | 「自动」识别在有官方账号或凭据时可选择 DeepSeek 云识别，语音通话也存在官方识别回退。 | 自动优先使用已配置的局域网 ASR，其次使用设备识别。通话仅在配置的 ASR 和引擎识别之间选择。录音转写拒绝公网端点和重定向，Android 系统识别要求 API 31 以上的离线识别服务。见 [`voice_cloud.dart`](../app/lib/speech/voice_cloud.dart)。 |
+| 高 | 「自动」识别在有官方账号或凭据时可选择 DeepSeek 云识别，语音通话也存在官方识别回退。 | 自动优先使用用户配置的 ASR，其次使用设备识别。通话仅在配置的 ASR 和引擎识别之间选择。录音转写拒绝重定向，Android 系统识别要求 API 31 以上的离线识别服务。见 [`voice_cloud.dart`](../app/lib/speech/voice_cloud.dart)。 |
 | 高 | Mermaid 预览会把会话中的图表源码放入 WebView，并加载公共 CDN 脚本。酒馆网页默认允许外部资源。 | 移除 Mermaid CDN 预览的入口，保留源码和复制。酒馆网页强制离线，工作区网页预览使用 CSP 将资源和表单限制在本地预览来源，并拦截外部导航。见 [`code_block.dart`](../app/lib/ui/chat/render/code_block.dart)、[`tavern_settings.dart`](../app/lib/tavern/tavern_settings.dart) 和 [`page_server.dart`](../app/lib/ui/chat/preview/page_server.dart)。 |
 | 中 | Android 发布版上报活动与用量。关掉旧版统计开关后，仍可能上报日活。启动时还会自动检查更新，生成可被引擎读取的诊断快照。 | 用量统计及原生设备统计入口关闭，旧版选项无法重启它。移除自动检查更新、启动诊断快照及自动分析，保留手动导出。见 [`usage_stats.dart`](../app/lib/usage/usage_stats.dart) 和 [`root_gate.dart`](../app/lib/ui/shell/root_gate.dart)。 |
 | 中 | 托管分享会上传加密会话容器。Android Google ML Kit 的 OCR 和扫码入口可能触发该 SDK 的独立统计。旧版朗读可以用官方 DeepSeek 或内置公网音色服务。 | 移除创建和管理公网分享的入口，保留本地导出。关闭 ML Kit 初始化与 OCR 控制入口，配对可手动填写。旧版公网音色迁回系统离线语音，保留自定义内网 TTS，Android 系统朗读只选离线发音人。 |
 
-Flutter 的标准 HTTP 与 WebSocket、Dart SSH 和随包 Node 引擎的 TCP 请求只连接回环地址、RFC 1918 私有 IPv4、`100.64.0.0/10` 和 IPv6 ULA。应用要求直接写 IP 或 `localhost`，不用 DNS、HTTP 代理或 WebRTC 打洞。PRoot 的 DNS 配置也移除了公网回退，只允许设备连接提供的私有 DNS 或回环地址。在 Flutter 与 Node 的本地 HTTP 测试中验证了跨到公网地址的跳转会失败。Flutter 对局域网模型、引擎和转写保留正常的数据通路。
+常规 Flutter HTTP、WebSocket、Dart SSH 和随包 Node 引擎的 TCP 仍限制在回环地址、RFC 1918 私有 IPv4、`100.64.0.0/10` 和 IPv6 ULA。用户指定的 Pi AI 模型渠道和语音转写 Base URL 可以使用公网或内网域名及 IP。加开的连接权限只用于相应模型请求，重定向会被拒绝。PRoot 使用设备当前网络提供的 DNS，缺省回退到回环，构建中保留移除了硬编码公网 DNS 的做法。
 
 本机存储方面，Android 上游已禁用系统应用备份，凭据走平台安全存储，一般配置导出会过滤凭据。对话、录音和诊断的本地文件依赖设备及宿主文件权限。主动导出会将内容交给用户选择的目的地。应用端裁剪不影响旧版本已完成的上传。
 
@@ -33,8 +33,8 @@ OSV 基线结果还包含 `fflate`、`ws`、`zod` 的资源消耗问题，以及
 
 ## 接入本地 LiteLLM
 
-- 聊天模型在「模型 → 自定义」添加 OpenAI 兼容渠道。API Base 填局域网 LiteLLM 的地址，再选实际暴露的聊天模型。
-- 录音转写在语音设置里填写内网服务的 API Base 和服务暴露的转写模型。客户端向 Base 拼接 `POST /audio/transcriptions`，所以 Base 到 `/v1` 为止。录音转写携带 API Key 且服务位于另一台内网机器时，应用沿用原来的 HTTPS 要求，证书需能验证该地址。
+- 聊天模型在「模型 → 自定义」添加 OpenAI 兼容渠道。API Base 填你自己的 LiteLLM 地址，再选实际暴露的聊天模型。
+- 录音转写在语音设置里填写你自己的 API Base 和服务暴露的转写模型。客户端向 Base 拼接 `POST /audio/transcriptions`，所以 Base 到 `/v1` 为止。录音转写携带 API Key 且服务不在手机本机时，应用沿用原来的 HTTPS 要求，证书需能验证该地址。
 - 装包时需要把本分支的运行时和 APK 一起从源码构建。仓库的 `README.md` 记录 Linux x86_64 下的 arm64 构建入口。已有官方安装包的签名可能与自行构建的 APK 不同。
 
 ## 验证边界

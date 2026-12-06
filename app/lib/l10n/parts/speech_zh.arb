@@ -28,7 +28,7 @@
   "speechNetwork": "连不上语音服务，请检查网络",
   "speechReadFailed": "朗读失败",
   "speechListenFailed": "识别失败",
-  "speechCloudNotice": "正在用你设置的内网服务转写录音，可在设置里更换识别方式。",
+  "speechCloudNotice": "正在用你设置的服务转写录音，可在设置里更换识别方式。",
   "speechCloudNotSetUp": "还没设置自建转写服务",
   "speechCallTile": "语音通话",
   "speechCallSection": "语音通话",

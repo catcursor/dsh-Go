@@ -356,7 +356,7 @@ class _CloudAsrFormState extends ConsumerState<_CloudAsrForm> {
             FormFieldBlock(
               label: l10n.companionVoiceBase,
               helper: l10n.voiceCloudBaseHelper,
-              child: field(_base, 'https://10.0.0.2/v1', url: true),
+              child: field(_base, 'https://api.example.com/v1', url: true),
             ),
             FormFieldBlock(label: 'API Key', child: field(_key, 'sk-…', secret: true)),
             FormFieldBlock(

@@ -1,5 +1,13 @@
 {
   "patches": {
+    "android-configured-model-endpoint.diff": {
+      "0.2.2-rc.1": {
+        "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
+          "after": "f71f70b13d2f02841335691da3b7dceb6f62b6b65a21ed4db3b5fecb6fb18e7b",
+          "before": "b7e849023dcc8a6c278e5de11fcc18cdfc570d4d1f0585eb3aa4c25c27772fd9"
+        }
+      }
+    },
     "attachment-direct-boundary.diff": {
       "0.2.2-rc.1": {
         "node_modules/@deepseek-ai/dsh-attachment-local/lib/index.js": {
@@ -3134,6 +3142,7 @@
   "schema": 2,
   "targetSets": {
     "android": [
+      "android-configured-model-endpoint.diff",
       "cordis-effect-dispose-completion.diff",
       "cordis-effect-setup-retention.diff",
       "cordis-inspect-catalog-on-query.diff",

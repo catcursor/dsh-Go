@@ -328,7 +328,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       await cancel();
       return;
     }
-    // Try the configured private recognizer before on-device recognition.
+    // Try the configured recognizer before on-device recognition.
     final cloudMode = _runMode == VoiceMode.deepseek || _runMode == VoiceMode.cloud;
     if ((cloudMode || _runMode == VoiceMode.auto) && _cloud != null && _caps.recorder) {
       VoiceCloud? cloud;
@@ -503,7 +503,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   static const cloudNoticeKey = 'speech_cloud_notice_shown';
 
-  /// Tell the user the first time automatic mode uses their private ASR.
+  /// Tell the user the first time automatic mode uses their configured ASR.
   Future<void> _cloudNoticeOnce() async {
     try {
       final prefs = await SharedPreferences.getInstance();

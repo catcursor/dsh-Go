@@ -22,11 +22,22 @@ InternetAddress? localNetworkAddress(String host) {
 }
 
 class LocalNetworkHttpOverrides extends HttpOverrides {
+  LocalNetworkHttpOverrides({this.configuredEndpoint});
+
+  final Uri? configuredEndpoint;
+
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
     client.findProxy = (_) => 'DIRECT';
     client.connectionFactory = (uri, proxyHost, proxyPort) {
+      final endpoint = configuredEndpoint;
+      if (endpoint != null) {
+        if (uri.origin != endpoint.origin || proxyHost != null || proxyPort != null) {
+          return Future.error(const SocketException('The request must stay on the configured service'));
+        }
+        return Socket.startConnect(localNetworkAddress(uri.host) ?? uri.host, uri.port);
+      }
       final address = localNetworkAddress(uri.host);
       if (address == null || proxyHost != null || proxyPort != null) {
         return Future.error(const SocketException('Only local and private network addresses are allowed'));
@@ -36,3 +47,7 @@ class LocalNetworkHttpOverrides extends HttpOverrides {
     return client;
   }
 }
+
+/// Give a dedicated client access to the service selected in settings.
+T forConfiguredEndpoint<T>(Uri endpoint, T Function() createClient) =>
+    HttpOverrides.runWithHttpOverrides(createClient, LocalNetworkHttpOverrides(configuredEndpoint: endpoint));

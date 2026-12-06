@@ -22,9 +22,22 @@ void main() {
     expect(await recognizer.transcribe(Uint8List(44)), 'local transcript');
   });
 
-  test('a public ASR address is rejected before building an HTTP client', () async {
+  test('a configured public ASR receives the audio and cannot redirect the request', () async {
     final recognizer = OpenAiVoiceCloud(
-      const CloudAsrSettings(base: 'https://example.invalid/v1', model: 'qwen3-asr'),
+      const CloudAsrSettings(base: 'https://example.invalid/v1?tenant=voice', model: 'asr', key: 'test-key'),
+      () => MockClient((request) async {
+        expect(request.url.toString(), 'https://example.invalid/v1/audio/transcriptions?tenant=voice');
+        expect(request.followRedirects, isFalse);
+        expect(request.headers['authorization'], 'Bearer test-key');
+        return http.Response('{"text":"transcribed"}', 200);
+      }),
+    );
+    expect(await recognizer.transcribe(Uint8List(44)), 'transcribed');
+  });
+
+  test('a public ASR cannot receive credentials over cleartext HTTP', () async {
+    final recognizer = OpenAiVoiceCloud(
+      const CloudAsrSettings(base: 'http://example.invalid/v1', model: 'qwen3-asr', key: 'test-key'),
       () => throw StateError('must not create a client'),
     );
     await expectLater(

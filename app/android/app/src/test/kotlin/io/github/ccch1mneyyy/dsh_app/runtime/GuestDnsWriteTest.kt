@@ -143,12 +143,11 @@ class GuestDnsWriteTest {
         assertEquals(listOf("127.0.0.1"), report.requestedServers)
     }
 
-    @Test fun networkDiscoveryKeepsIpv4FirstAndDropsPublicResolvers() {
+    @Test fun networkDiscoveryKeepsIpv4FirstAndAddsNoFixedFallback() {
         val root = temporary.newFolder()
         val v6 = InetAddress.getByName("fd00::1234")
         val v4 = InetAddress.getByName("192.168.1.1")
-        val publicDns = InetAddress.getByName("1.1.1.1")
-        val report = GuestSetup.writeResolvConfFromNetwork(root, { listOf(publicDns, v6, v4) }, ::replace)
+        val report = GuestSetup.writeResolvConfFromNetwork(root, { listOf(v6, v4) }, ::replace)
         assertEquals(DnsNetworkRead.READ, report.networkRead)
         assertEquals(listOf("192.168.1.1", v6.hostAddress), report.requestedServers)
     }

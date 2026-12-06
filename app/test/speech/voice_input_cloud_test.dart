@@ -97,7 +97,7 @@ void main() {
     await rig.voice.stop();
     await rig.voice.start();
     await tester.pump();
-    final notices = rig.messages.where((m) => m.change && m.text.contains('内网服务')).toList();
+    final notices = rig.messages.where((m) => m.change && m.text.contains('你设置的服务')).toList();
     expect(notices, hasLength(1));
   });
 
