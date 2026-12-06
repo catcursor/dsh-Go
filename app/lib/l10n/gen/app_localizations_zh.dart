@@ -14941,11 +14941,11 @@ class L10nZh extends L10n {
   String get phoneLocalOcrUnknown => '暂时无法读取本机文字识别设置，请刷新后再试。';
 
   @override
-  String get phoneLocalOcrDisclosure => '识别在本机完成，截图与文字不发给 Google；Google SDK 会收集机型、应用版本与耗时等统计。';
+  String get phoneLocalOcrDisclosure => '识别在手机上完成。Google SDK 会收集机型、应用版本和识别耗时等统计。';
 
   @override
   String get phoneLocalOcrDetails =>
-      '默认开启。关闭后不会加载或初始化文字识别 SDK，也不再发起新识别（进行中的可能继续收尾）；Remote 扫码配对仅按需独立初始化共用 SDK，不会开启文字识别。\n\n截图和识别文字可能发给你配置的模型。关闭不会卸载 SDK，也不承诺清除或停发此前已积累的 SDK 统计。';
+      '默认开启。手机操控需要识别屏幕文字时才初始化。关闭后会停止发起新识别，正在进行的识别可能继续收尾。\n\n截图和识别文字可能发给你配置的模型。SDK 也可能继续发送关闭前积累的统计。';
 
   @override
   String get phoneBackgroundParallelTitle => '后台任务上限';

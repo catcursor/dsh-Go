@@ -509,7 +509,6 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     }
 
     fun setPolicies(map: Map<*, *>?): Boolean {
-        if (map?.get(LOCAL_OCR_POLICY_FIELD) == true) return false
         applyLocalOcrPolicyUpdate(map,
             publish = { MlKitLocalOcr.get(app).setEnabled(it) },
             commit = { app.getSharedPreferences(MlKitLocalOcr.PREFS, Context.MODE_PRIVATE)
@@ -531,7 +530,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 PhonePolicies().denyPackages + PhonePolicies().confirmEveryWritePackages).distinct()) {
             label(pkg)?.let { labels[pkg] = it }
         }
-        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies().toMap())
+        return p.toMap() + mapOf("labels" to labels, "defaults" to PhonePolicies().toMap(),
+            LOCAL_OCR_POLICY_FIELD to MlKitLocalOcr.get(app).enabled)
     }
 
     internal fun label(pkg: String): String? = try {

@@ -442,7 +442,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Initialized on demand by Remote pairing or an admitted local OCR call, never at app startup. -->
+        <!-- Initialize the SDK only for an admitted local OCR call. -->
         <provider
             android:name="com.google.mlkit.common.internal.MlKitInitProvider"
             android:authorities="${applicationId}.mlkitinitprovider"

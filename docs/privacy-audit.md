@@ -14,7 +14,7 @@
 | 高 | 「自动」识别在有官方账号或凭据时可选择 DeepSeek 云识别，语音通话也存在官方识别回退。 | 自动优先使用用户配置的 ASR，其次使用设备识别。通话仅在配置的 ASR 和引擎识别之间选择。录音转写拒绝重定向，Android 系统识别要求 API 31 以上的离线识别服务。见 [`voice_cloud.dart`](../app/lib/speech/voice_cloud.dart)。 |
 | 高 | Mermaid 预览会把会话中的图表源码放入 WebView，并加载公共 CDN 脚本。酒馆网页默认允许外部资源。 | 移除 Mermaid CDN 预览的入口，保留源码和复制。酒馆网页强制离线，工作区网页预览使用 CSP 将资源和表单限制在本地预览来源，并拦截外部导航。见 [`code_block.dart`](../app/lib/ui/chat/render/code_block.dart)、[`tavern_settings.dart`](../app/lib/tavern/tavern_settings.dart) 和 [`page_server.dart`](../app/lib/ui/chat/preview/page_server.dart)。 |
 | 中 | Android 发布版上报活动与用量。关掉旧版统计开关后，仍可能上报日活。启动时还会自动检查更新，生成可被引擎读取的诊断快照。 | 用量统计及原生设备统计入口关闭，旧版选项无法重启它。移除自动检查更新、启动诊断快照及自动分析，保留手动导出。见 [`usage_stats.dart`](../app/lib/usage/usage_stats.dart) 和 [`root_gate.dart`](../app/lib/ui/shell/root_gate.dart)。 |
-| 中 | 托管分享会上传加密会话容器。Android Google ML Kit 的 OCR 和扫码入口可能触发该 SDK 的独立统计。旧版朗读可以用官方 DeepSeek 或内置公网音色服务。 | 移除创建和管理公网分享的入口，保留本地导出。关闭 ML Kit 初始化与 OCR 控制入口，配对可手动填写。旧版公网音色迁回系统离线语音，保留自定义内网 TTS，Android 系统朗读只选离线发音人。 |
+| 中 | 托管分享会上传加密会话容器。Android Google ML Kit 的 OCR 和扫码入口可能触发该 SDK 的独立统计。旧版朗读可以用官方 DeepSeek 或内置公网音色服务。 | 移除创建和管理公网分享的入口，保留本地导出。按用户确认，文字 OCR 默认开启，在手机操控需要时初始化 ML Kit，隐私页披露 SDK 统计，OCR 可单独关闭。配对可手动填写。旧版公网音色迁回系统离线语音，保留自定义内网 TTS，Android 系统朗读只选离线发音人。 |
 
 常规 Flutter HTTP、WebSocket、Dart SSH 和随包 Node 引擎的 TCP 仍限制在回环地址、RFC 1918 私有 IPv4、`100.64.0.0/10` 和 IPv6 ULA。用户指定的 Pi AI 模型渠道和语音转写 Base URL 可以使用公网或内网域名及 IP。加开的连接权限只用于相应模型请求，重定向会被拒绝。PRoot 使用设备当前网络提供的 DNS，缺省回退到回环，构建中保留移除了硬编码公网 DNS 的做法。
 

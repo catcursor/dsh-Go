@@ -15731,11 +15731,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneLocalOcrDisclosure =>
-      'Runs on-device—screenshots and text never go to Google. Google’s SDK collects usage stats like device model, app version, and latency.';
+      'Recognition runs on your phone. Google’s SDK collects usage statistics such as device model, app version, and recognition latency.';
 
   @override
   String get phoneLocalOcrDetails =>
-      'On by default. When off, OCR won’t load or initialize the SDK or start new runs (in-flight work may still finish). Remote QR pairing initializes the shared SDK independently without turning OCR on.\n\nScreenshots and recognized text may go to your configured model. Turning this off doesn’t uninstall the SDK or guarantee clearing or halting previously collected SDK stats.';
+      'On by default. The SDK starts when phone control needs to recognize screen text. Turning OCR off stops new scans, while a scan already in progress may finish.\n\nScreenshots and recognized text may go to your configured model. The SDK may still send statistics collected before you turned OCR off.';
 
   @override
   String get phoneBackgroundParallelTitle => 'Background task limit';
