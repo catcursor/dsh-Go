@@ -10,6 +10,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import '../update/update_http.dart';
 import 'workshop_http.dart';
 import 'workshop_models.dart';
+import 'workshop_preview_cache.dart';
 
 /// This does not obtain consent. The UI constructs it only after explaining
 /// which Worker will receive this account's GitHub token and obtaining
@@ -57,6 +58,8 @@ class WorkshopClient {
     : origin = workshopOrigin(origin), http = http ?? IoWorkshopHttp(origin), _clock = clock ?? DateTime.now;
   final Uri origin;
   final File cacheFile;
+  late final previews = WorkshopPreviewCache(origin, http, cacheFile.parent,
+      () => _state.origin == origin ? _state.copy?.catalog : null);
   /// No request or credential is involved. Entry parsing already checked the
   /// exact path; the same normalized origin is used for package downloads.
   Uri? publicPreviewUri(WorkshopEntry entry) => entry.preview == null ? null : origin.resolve(entry.preview!.path);
@@ -126,9 +129,9 @@ class WorkshopClient {
           (map['etag'] is! String || (map['etag'] as String).length > 512 || RegExp(r'[\r\n]').hasMatch(map['etag'] as String))) {
         workshopInvalid('workshop_cache_invalid');
       }
-      // Older writers dropped unknown preview fields but kept the new ETag.
+      // Older writers dropped unknown preview, category, or timestamp fields but kept the new ETag.
       // Retain their text for offline browsing, then require a complete 200.
-      final etag = map['previewSchema'] == 1 ? map['etag'] as String? : null;
+      final etag = map['previewSchema'] == 1 && map['metaSchema'] == 1 ? map['etag'] as String? : null;
       state.copy = _CatalogCopy(WorkshopCatalog.fromJson(map['catalog']), workshopTime(map['fetchedAt']), etag);
       state.issue = null;
     } on FileSystemException {
@@ -143,7 +146,8 @@ class WorkshopClient {
     final temporary = File('${cacheFile.path}.part');
     try {
       await cacheFile.parent.create(recursive: true);
-      await temporary.writeAsString(jsonEncode({'schema': 1, 'previewSchema': 1, 'origin': origin.toString(), 'etag': copy.etag,
+      await temporary.writeAsString(jsonEncode({'schema': 1, 'previewSchema': 1, 'metaSchema': 1,
+        'origin': origin.toString(), 'etag': copy.etag,
         'fetchedAt': copy.fetchedAt.toUtc().toIso8601String(), 'catalog': copy.catalog.toJson()}), flush: true);
       await temporary.rename(cacheFile.path);
       state.issue = null;
@@ -186,6 +190,8 @@ class WorkshopClient {
       }
       final copy = _CatalogCopy(catalog, DateTime.fromMillisecondsSinceEpoch(_clock().millisecondsSinceEpoch, isUtc: true), etag);
       state.copy = copy;
+      previews.accept(catalog);
+      unawaited(previews.prune());
       await _saveCache(copy, state);
       return WorkshopCatalogSnapshot(catalog: catalog, fetchedAt: copy.fetchedAt, stale: false, cacheIssue: state.issue);
     } on Object catch (error) {
@@ -196,7 +202,9 @@ class WorkshopClient {
     }
   }
 
-  Future<WorkshopCapabilities> capabilities() async => WorkshopCapabilities.fromJson(await _json('GET', '/api/workshop/v1/capabilities'));
+  Future<WorkshopCapabilities>? _capabilities;
+  Future<WorkshopCapabilities> capabilities() => _capabilities ??= _json('GET', '/api/workshop/v1/capabilities')
+      .then(WorkshopCapabilities.fromJson).whenComplete(() => _capabilities = null);
 
   Future<Map<String, String>> _identity(WorkshopCredential credential, {WorkshopCapabilities? capabilities}) async {
     if (credential.worker != origin) workshopInvalid('workshop_consent_required');
@@ -244,6 +252,9 @@ class WorkshopClient {
       if (metadata.kind == 'companion' && !caps.features.companion) workshopInvalid('workshop_companion_disabled');
       if (!caps.kinds.contains(metadata.kind) || !metadata.supported) workshopInvalid('workshop_unsupported_kind');
       if (!caps.licenses.contains(metadata.license) || metadata.size > caps.archiveBytes) workshopInvalid('workshop_bad_metadata');
+      if (metadata.category case final category?) {
+        if (!caps.categoriesFor(metadata.kind).contains(category)) workshopInvalid('workshop_bad_metadata');
+      }
       if (metadata.previewSource case final source?) {
         if (!(caps.preview?.sources.contains(source) ?? false)) workshopInvalid('workshop_preview_unsupported');
       }

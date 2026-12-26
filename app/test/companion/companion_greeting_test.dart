@@ -17,9 +17,11 @@ import 'package:dsh_app/state/companion_agent_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/models_state.dart';
+import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
+import 'package:dsh_app/ui/companion/companion_composer.dart';
 import 'package:dsh_app/ui/companion/companion_page.dart';
 import 'package:dsh_app/ui/companion/companion_stage.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
@@ -152,6 +154,14 @@ class _Client extends DshClient {
     if (dropHostOnProjection) throw const DshClosedException('synthetic Host disconnected before sending');
     return projectionRead?.future ?? SessionProjections.empty;
   }
+}
+
+/// The chat's panels stay empty: what this room counts is her own arrival read.
+class _NoPanels extends SessionPanelsController {
+  _NoPanels(super.sessionId);
+
+  @override
+  SessionPanels build() => SessionPanels.empty;
 }
 
 class _Host extends ActiveHostController {
@@ -310,13 +320,14 @@ class _Room {
       ProviderScope(
         overrides: [
           activeHostProvider.overrideWith(_Host.new),
+          sessionPanelsProvider.overrideWith2(_NoPanels.new),
           sessionsProvider.overrideWith(() {
             sessionControllers++;
             return SessionsController();
           }),
           companionAgentMemoryTransportProvider.overrideWith((ref) {
             if (!fallbackRead.isCompleted) fallbackRead.complete();
-            return CompanionLightMemoryTransport(apiKey: () => '');
+            return CompanionLightMemoryTransport(mind: const CompanionMind.deepseek());
           }),
           activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
           settingsProvider.overrideWith(_Settings.new),

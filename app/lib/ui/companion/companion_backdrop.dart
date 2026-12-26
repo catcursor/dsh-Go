@@ -68,6 +68,16 @@ ThemeData companionRoomTheme({
   });
 }
 
+/// Nothing in her room is outlined: what floats is told by its shade and the soft shadow under it.
+const _none = Color(0x00000000);
+
+/// The room's colour as deep water has it: its hue, held back, as light as asked. What stands
+/// in the night is mixed towards it, or it would be grey.
+Color companionNight(Color accent, double lightness) {
+  final hue = HSLColor.fromColor(accent);
+  return hue.withSaturation(math.min(hue.saturation, 0.46)).withLightness(lightness).toColor();
+}
+
 /// Refines [base] surfaces for floating controls, cards, and subpages inside
 /// 伙伴小屋. Honors both dark and light modes and adapts cleanly to any accent.
 DshSurfaces companionRoomSurfaces(
@@ -92,8 +102,8 @@ DshSurfaces companionRoomSurfaces(
       chrome: base.chrome.copyWith(
         fill: smokeSea.withValues(alpha: 0.68),
         fallbackFill: smokeSea.withValues(alpha: 0.94),
-        hairline: white.withValues(alpha: 0.12),
-        rim: white.withValues(alpha: 0.22),
+        hairline: _none,
+        rim: _none,
         blurSigma: 20,
         saturation: 1.25,
         shadows: const [
@@ -104,22 +114,22 @@ DshSurfaces companionRoomSurfaces(
       sheet: base.sheet.copyWith(
         fill: sheetSea.withValues(alpha: 0.88),
         fallbackFill: sheetSea,
-        hairline: white.withValues(alpha: 0.11),
-        rim: white.withValues(alpha: 0.18),
+        hairline: _none,
+        rim: _none,
         blurSigma: 26,
         saturation: 1.25,
       ),
       card: base.card.copyWith(
         fill: white.withValues(alpha: 0.065),
         fallbackFill: const Color(0xFF10243A),
-        hairline: white.withValues(alpha: 0.10),
-        rim: white.withValues(alpha: 0.14),
+        hairline: _none,
+        rim: _none,
       ),
       pill: base.pill.copyWith(
         fill: white.withValues(alpha: 0.08),
         fallbackFill: const Color(0xFF142B43),
-        hairline: white.withValues(alpha: 0.11),
-        rim: white.withValues(alpha: 0.16),
+        hairline: _none,
+        rim: _none,
       ),
     );
   }
@@ -134,16 +144,18 @@ DshSurfaces companionRoomSurfaces(
 
   final n = NeutralTones.forAccent(base.accent);
   if (dark) {
+    final smoke = Color.lerp(n.smoke, companionNight(base.accent.seedDark, 0.23), 0.7)!;
     return base.copyWith(
-      backdropTop: scenePalette?.top,
-      backdropBottom: scenePalette?.bottom,
+      backdropTop: scenePalette?.top ?? Color.lerp(base.backdropTop, companionNight(base.accent.seedDark, 0.17), 0.7),
+      backdropBottom:
+          scenePalette?.bottom ?? Color.lerp(base.backdropBottom, companionNight(base.accent.seedDark, 0.1), 0.7),
       glowPrimary: scenePalette?.glowA,
       glowSecondary: scenePalette?.glowB,
       chrome: base.chrome.copyWith(
-        fill: n.smoke.withValues(alpha: 0.68),
-        fallbackFill: n.smoke.withValues(alpha: 0.94),
-        hairline: white.withValues(alpha: 0.11),
-        rim: white.withValues(alpha: 0.20),
+        fill: smoke.withValues(alpha: 0.68),
+        fallbackFill: smoke.withValues(alpha: 0.94),
+        hairline: _none,
+        rim: _none,
         blurSigma: 20,
         saturation: 1.25,
         shadows: [
@@ -154,21 +166,21 @@ DshSurfaces companionRoomSurfaces(
       sheet: base.sheet.copyWith(
         fill: n.sheetDark.withValues(alpha: 0.88),
         fallbackFill: n.sheetDark,
-        hairline: white.withValues(alpha: 0.10),
-        rim: white.withValues(alpha: 0.16),
+        hairline: _none,
+        rim: _none,
         blurSigma: 26,
       ),
       card: base.card.copyWith(
         fill: white.withValues(alpha: 0.065),
         fallbackFill: Color.lerp(n.nightTop, white, 0.08)!,
-        hairline: white.withValues(alpha: 0.10),
-        rim: white.withValues(alpha: 0.14),
+        hairline: _none,
+        rim: _none,
       ),
       pill: base.pill.copyWith(
         fill: white.withValues(alpha: 0.08),
         fallbackFill: Color.lerp(n.nightTop, white, 0.10)!,
-        hairline: white.withValues(alpha: 0.11),
-        rim: white.withValues(alpha: 0.15),
+        hairline: _none,
+        rim: _none,
       ),
     );
   }
@@ -182,8 +194,8 @@ DshSurfaces companionRoomSurfaces(
     chrome: base.chrome.copyWith(
       fill: white.withValues(alpha: 0.76),
       fallbackFill: n.mistLowest.withValues(alpha: 0.96),
-      hairline: ink.withValues(alpha: 0.09),
-      rim: white.withValues(alpha: 0.92),
+      hairline: _none,
+      rim: _none,
       blurSigma: 20,
       saturation: 1.32,
       shadows: [
@@ -194,20 +206,20 @@ DshSurfaces companionRoomSurfaces(
     sheet: base.sheet.copyWith(
       fill: n.mistLow.withValues(alpha: 0.88),
       fallbackFill: n.mistLow,
-      hairline: ink.withValues(alpha: 0.08),
-      rim: white.withValues(alpha: 0.94),
+      hairline: _none,
+      rim: _none,
     ),
     card: base.card.copyWith(
       fill: white.withValues(alpha: 0.72),
       fallbackFill: white.withValues(alpha: 0.86),
-      hairline: ink.withValues(alpha: 0.075),
-      rim: white.withValues(alpha: 0.88),
+      hairline: _none,
+      rim: _none,
     ),
     pill: base.pill.copyWith(
       fill: white.withValues(alpha: 0.66),
       fallbackFill: white.withValues(alpha: 0.82),
-      hairline: ink.withValues(alpha: 0.08),
-      rim: white.withValues(alpha: 0.88),
+      hairline: _none,
+      rim: _none,
     ),
   );
 }
@@ -220,12 +232,17 @@ GlassStyle companionCardGlass(BuildContext context) {
   final dark = theme.brightness == Brightness.dark;
   final sheet = surfaces.glass(GlassTier.sheet);
   if (dark) {
-    final base = Color.lerp(surfaces.backdropBottom, surfaces.chrome.fallbackFill, 0.55)!;
+    // Lighter than the water it floats on, or the night swallows it.
+    final base = Color.lerp(
+      Color.lerp(surfaces.backdropBottom, surfaces.chrome.fallbackFill, 0.6)!,
+      companionNight(theme.colorScheme.primary, 0.27),
+      0.5,
+    )!;
     return sheet.copyWith(
       fill: base.withValues(alpha: 0.78),
       fallbackFill: base.withValues(alpha: 0.95),
-      hairline: Colors.white.withValues(alpha: 0.13),
-      rim: Colors.white.withValues(alpha: 0.24),
+      hairline: _none,
+      rim: _none,
       blurSigma: 24,
       saturation: 1.3,
       shadows: [
@@ -237,8 +254,8 @@ GlassStyle companionCardGlass(BuildContext context) {
   return sheet.copyWith(
     fill: Colors.white.withValues(alpha: 0.82),
     fallbackFill: Colors.white.withValues(alpha: 0.96),
-    hairline: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-    rim: Colors.white.withValues(alpha: 0.96),
+    hairline: _none,
+    rim: _none,
     blurSigma: 24,
     saturation: 1.35,
     shadows: [
@@ -327,106 +344,110 @@ _ScenePalette _paletteFor({
   }
   if (appearance.backdrop == CompanionBackdropKind.scene) {
     return switch (appearance.scene) {
-      CompanionScenePreset.aurora => dark
-          ? const _ScenePalette(
-              top: Color(0xFF0D1729),
-              mid: Color(0xFF0E1D2F),
-              bottom: Color(0xFF090F1A),
-              glowA: Color(0x5239B5A8),
-              glowB: Color(0x456C78E8),
-              glowC: Color(0x2856D6C4),
-              mote: Color(0x36CCFBF1),
-              centerA: Alignment(-0.52, -0.78),
-              centerB: Alignment(0.72, 0.28),
-              centerC: Alignment(0.15, -0.45),
-            )
-          : const _ScenePalette(
-              top: Color(0xFFEAF3F8),
-              mid: Color(0xFFE7F0F5),
-              bottom: Color(0xFFE2EBF4),
-              glowA: Color(0x557AD4C9),
-              glowB: Color(0x489BA8F2),
-              glowC: Color(0x30AEEAE1),
-              mote: Color(0x36FFFFFF),
-              centerA: Alignment(-0.52, -0.78),
-              centerB: Alignment(0.72, 0.28),
-              centerC: Alignment(0.15, -0.45),
-            ),
-      CompanionScenePreset.sunset => dark
-          ? const _ScenePalette(
-              top: Color(0xFF231826),
-              mid: Color(0xFF1A141D),
-              bottom: Color(0xFF100D14),
-              glowA: Color(0x58E58F6B),
-              glowB: Color(0x40A46C9B),
-              glowC: Color(0x30F2B986),
-              mote: Color(0x34FFE2C8),
-              centerA: Alignment(0.45, -0.76),
-              centerB: Alignment(-0.70, 0.56),
-              centerC: Alignment(-0.10, -0.25),
-            )
-          : const _ScenePalette(
-              top: Color(0xFFFAF1EA),
-              mid: Color(0xFFF6ECE8),
-              bottom: Color(0xFFF0E7EB),
-              glowA: Color(0x5CF2B892),
-              glowB: Color(0x46D7A6C4),
-              glowC: Color(0x38F8D7B0),
-              mote: Color(0x40FFFFFF),
-              centerA: Alignment(0.45, -0.76),
-              centerB: Alignment(-0.70, 0.56),
-              centerC: Alignment(-0.10, -0.25),
-            ),
-      CompanionScenePreset.forest => dark
-          ? const _ScenePalette(
-              top: Color(0xFF101F1C),
-              mid: Color(0xFF0D1818),
-              bottom: Color(0xFF081011),
-              glowA: Color(0x4A58A68F),
-              glowB: Color(0x366D9AC2),
-              glowC: Color(0x289AD1B8),
-              mote: Color(0x32D6F5E8),
-              centerA: Alignment(-0.32, -0.82),
-              centerB: Alignment(0.76, 0.50),
-              centerC: Alignment(0.28, -0.24),
-            )
-          : const _ScenePalette(
-              top: Color(0xFFEDF5F1),
-              mid: Color(0xFFEAF2EF),
-              bottom: Color(0xFFE4ECEB),
-              glowA: Color(0x5293CDB9),
-              glowB: Color(0x409EC1DB),
-              glowC: Color(0x30BCE6D5),
-              mote: Color(0x42FFFFFF),
-              centerA: Alignment(-0.32, -0.82),
-              centerB: Alignment(0.76, 0.50),
-              centerC: Alignment(0.28, -0.24),
-            ),
-      CompanionScenePreset.sakura => dark
-          ? const _ScenePalette(
-              top: Color(0xFF1F1727),
-              mid: Color(0xFF161321),
-              bottom: Color(0xFF0E0D17),
-              glowA: Color(0x52E699B8),
-              glowB: Color(0x428A88DC),
-              glowC: Color(0x2CF6C4D8),
-              mote: Color(0x38FFE0EE),
-              centerA: Alignment(0.58, -0.74),
-              centerB: Alignment(-0.66, 0.52),
-              centerC: Alignment(-0.08, -0.30),
-            )
-          : const _ScenePalette(
-              top: Color(0xFFFAF0F4),
-              mid: Color(0xFFF5EEF6),
-              bottom: Color(0xFFEEEAF4),
-              glowA: Color(0x5CF2B8CF),
-              glowB: Color(0x44B5B3EA),
-              glowC: Color(0x36FAD6E4),
-              mote: Color(0x46FFFFFF),
-              centerA: Alignment(0.58, -0.74),
-              centerB: Alignment(-0.66, 0.52),
-              centerC: Alignment(-0.08, -0.30),
-            ),
+      CompanionScenePreset.aurora =>
+        dark
+            ? const _ScenePalette(
+                top: Color(0xFF0D1729),
+                mid: Color(0xFF0E1D2F),
+                bottom: Color(0xFF090F1A),
+                glowA: Color(0x5239B5A8),
+                glowB: Color(0x456C78E8),
+                glowC: Color(0x2856D6C4),
+                mote: Color(0x36CCFBF1),
+                centerA: Alignment(-0.52, -0.78),
+                centerB: Alignment(0.72, 0.28),
+                centerC: Alignment(0.15, -0.45),
+              )
+            : const _ScenePalette(
+                top: Color(0xFFEAF3F8),
+                mid: Color(0xFFE7F0F5),
+                bottom: Color(0xFFE2EBF4),
+                glowA: Color(0x557AD4C9),
+                glowB: Color(0x489BA8F2),
+                glowC: Color(0x30AEEAE1),
+                mote: Color(0x36FFFFFF),
+                centerA: Alignment(-0.52, -0.78),
+                centerB: Alignment(0.72, 0.28),
+                centerC: Alignment(0.15, -0.45),
+              ),
+      CompanionScenePreset.sunset =>
+        dark
+            ? const _ScenePalette(
+                top: Color(0xFF231826),
+                mid: Color(0xFF1A141D),
+                bottom: Color(0xFF100D14),
+                glowA: Color(0x58E58F6B),
+                glowB: Color(0x40A46C9B),
+                glowC: Color(0x30F2B986),
+                mote: Color(0x34FFE2C8),
+                centerA: Alignment(0.45, -0.76),
+                centerB: Alignment(-0.70, 0.56),
+                centerC: Alignment(-0.10, -0.25),
+              )
+            : const _ScenePalette(
+                top: Color(0xFFFAF1EA),
+                mid: Color(0xFFF6ECE8),
+                bottom: Color(0xFFF0E7EB),
+                glowA: Color(0x5CF2B892),
+                glowB: Color(0x46D7A6C4),
+                glowC: Color(0x38F8D7B0),
+                mote: Color(0x40FFFFFF),
+                centerA: Alignment(0.45, -0.76),
+                centerB: Alignment(-0.70, 0.56),
+                centerC: Alignment(-0.10, -0.25),
+              ),
+      CompanionScenePreset.forest =>
+        dark
+            ? const _ScenePalette(
+                top: Color(0xFF101F1C),
+                mid: Color(0xFF0D1818),
+                bottom: Color(0xFF081011),
+                glowA: Color(0x4A58A68F),
+                glowB: Color(0x366D9AC2),
+                glowC: Color(0x289AD1B8),
+                mote: Color(0x32D6F5E8),
+                centerA: Alignment(-0.32, -0.82),
+                centerB: Alignment(0.76, 0.50),
+                centerC: Alignment(0.28, -0.24),
+              )
+            : const _ScenePalette(
+                top: Color(0xFFEDF5F1),
+                mid: Color(0xFFEAF2EF),
+                bottom: Color(0xFFE4ECEB),
+                glowA: Color(0x5293CDB9),
+                glowB: Color(0x409EC1DB),
+                glowC: Color(0x30BCE6D5),
+                mote: Color(0x42FFFFFF),
+                centerA: Alignment(-0.32, -0.82),
+                centerB: Alignment(0.76, 0.50),
+                centerC: Alignment(0.28, -0.24),
+              ),
+      CompanionScenePreset.sakura =>
+        dark
+            ? const _ScenePalette(
+                top: Color(0xFF1F1727),
+                mid: Color(0xFF161321),
+                bottom: Color(0xFF0E0D17),
+                glowA: Color(0x52E699B8),
+                glowB: Color(0x428A88DC),
+                glowC: Color(0x2CF6C4D8),
+                mote: Color(0x38FFE0EE),
+                centerA: Alignment(0.58, -0.74),
+                centerB: Alignment(-0.66, 0.52),
+                centerC: Alignment(-0.08, -0.30),
+              )
+            : const _ScenePalette(
+                top: Color(0xFFFAF0F4),
+                mid: Color(0xFFF5EEF6),
+                bottom: Color(0xFFEEEAF4),
+                glowA: Color(0x5CF2B8CF),
+                glowB: Color(0x44B5B3EA),
+                glowC: Color(0x36FAD6E4),
+                mote: Color(0x46FFFFFF),
+                centerA: Alignment(0.58, -0.74),
+                centerB: Alignment(-0.66, 0.52),
+                centerC: Alignment(-0.08, -0.30),
+              ),
     };
   }
 
@@ -449,12 +470,7 @@ _ScenePalette _paletteFor({
 /// Renders the customizable backdrop of 伙伴小屋 behind the Live2D stage,
 /// welcome screen, and subpages. Smoothly animates between palettes.
 class CompanionRoomBackdrop extends StatelessWidget {
-  const CompanionRoomBackdrop({
-    super.key,
-    required this.appearance,
-    this.child,
-    this.forSubpage = false,
-  });
+  const CompanionRoomBackdrop({super.key, required this.appearance, this.child, this.forSubpage = false});
 
   final CompanionAppearance appearance;
   final Widget? child;
@@ -472,8 +488,16 @@ class CompanionRoomBackdrop extends StatelessWidget {
     final palette = _paletteFor(appearance: appearance, surfaces: surfaces, brightness: brightness);
     final hasImage = appearance.backdrop == CompanionBackdropKind.image && appearance.hasImage;
     final imageFile = hasImage ? File(appearance.imagePath!) : null;
-    final imageExists = imageFile != null && imageFile.existsSync();
     final duration = AppMotion.of(context, AppMotion.emphasized);
+    final subpageVeil = forSubpage
+        ? IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: (dark ? surfaces.backdropBottom : surfaces.backdropTop).withValues(alpha: dark ? 0.24 : 0.18),
+              ),
+            ),
+          )
+        : null;
 
     return Stack(
       fit: StackFit.expand,
@@ -489,7 +513,7 @@ class CompanionRoomBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        if (imageExists)
+        if (imageFile != null)
           Positioned.fill(
             child: _BackdropImageLayer(
               file: imageFile,
@@ -497,18 +521,11 @@ class CompanionRoomBackdrop extends StatelessWidget {
               dim: forSubpage ? math.max(appearance.imageDim, 0.42) : appearance.imageDim,
               dark: dark,
               scrimTint: dark ? surfaces.backdropBottom : surfaces.backdropTop,
+              fallback: subpageVeil,
             ),
-          ),
-        if (forSubpage && !imageExists)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: (dark ? surfaces.backdropBottom : surfaces.backdropTop).withValues(alpha: dark ? 0.24 : 0.18),
-                ),
-              ),
-            ),
-          ),
+          )
+        else if (subpageVeil != null)
+          Positioned.fill(child: subpageVeil),
         ?child,
       ],
     );
@@ -522,6 +539,7 @@ class _BackdropImageLayer extends StatelessWidget {
     required this.dim,
     required this.dark,
     required this.scrimTint,
+    this.fallback,
   });
 
   final File file;
@@ -529,47 +547,56 @@ class _BackdropImageLayer extends StatelessWidget {
   final double dim;
   final bool dark;
   final Color scrimTint;
+  final Widget? fallback;
 
   @override
   Widget build(BuildContext context) {
-    final decodeWidth = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
-        .round()
-        .clamp(360, 1600);
-    Widget photo = Image.file(
-      file,
-      fit: BoxFit.cover,
-      cacheWidth: decodeWidth,
-      gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    final decodeWidth = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round().clamp(
+      360,
+      1600,
     );
-    if (blur > 0.2) {
-      photo = ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp),
-        child: Transform.scale(scale: 1.06, child: photo),
-      );
-    }
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          photo,
-          // Gentle top/bottom readability vignette combined with user scrim.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  scrimTint.withValues(alpha: (dim + (dark ? 0.14 : 0.08)).clamp(0.0, 0.86)),
-                  scrimTint.withValues(alpha: dim.clamp(0.0, 0.80)),
-                  scrimTint.withValues(alpha: (dim + (dark ? 0.22 : 0.12)).clamp(0.0, 0.90)),
-                ],
-                stops: const [0.0, 0.48, 1.0],
-              ),
+    final applyBlur = blur > 0.2;
+    return RepaintBoundary(
+      child: Image.file(
+        file,
+        fit: BoxFit.cover,
+        cacheWidth: decodeWidth,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (frame == null && !wasSynchronouslyLoaded) return fallback ?? const SizedBox.shrink();
+          Widget photo = child;
+          if (applyBlur) {
+            photo = ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur, tileMode: TileMode.clamp),
+              child: Transform.scale(scale: 1.06, child: photo),
+            );
+          }
+          return ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                photo,
+                // Gentle top/bottom readability vignette combined with user scrim.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        scrimTint.withValues(alpha: (dim + (dark ? 0.14 : 0.08)).clamp(0.0, 0.86)),
+                        scrimTint.withValues(alpha: dim.clamp(0.0, 0.80)),
+                        scrimTint.withValues(alpha: (dim + (dark ? 0.22 : 0.12)).clamp(0.0, 0.90)),
+                      ],
+                      stops: const [0.0, 0.48, 1.0],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
+        errorBuilder: (_, _, _) => fallback ?? const SizedBox.shrink(),
       ),
     );
   }
@@ -632,7 +659,11 @@ class _AtmospherePainter extends CustomPainter {
         rect,
         Paint()
           ..shader = RadialGradient(
-            colors: [color, color.withValues(alpha: color.a * 0.35), color.withValues(alpha: 0)],
+            colors: [
+              color,
+              color.withValues(alpha: color.a * 0.35),
+              color.withValues(alpha: 0),
+            ],
             stops: const [0.0, 0.52, 1.0],
           ).createShader(bounds),
       );
@@ -685,13 +716,14 @@ class CompanionBackdropSwatch extends StatelessWidget {
     final palette = _paletteFor(appearance: appearance, surfaces: surfaces, brightness: theme.brightness);
     final hasImage = appearance.backdrop == CompanionBackdropKind.image && appearance.hasImage;
     final file = hasImage ? File(appearance.imagePath!) : null;
-    final showImage = file != null && file.existsSync();
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(painter: _AtmospherePainter(palette: palette, dark: theme.brightness == Brightness.dark)),
-        if (showImage)
+        CustomPaint(
+          painter: _AtmospherePainter(palette: palette, dark: theme.brightness == Brightness.dark),
+        ),
+        if (file != null)
           _BackdropImageLayer(
             file: file,
             blur: appearance.imageBlur * 0.4,

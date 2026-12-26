@@ -1,6 +1,7 @@
 # Nested patches are applied to upstream sources byte for byte; never convert their line endings.
 tooling/ios/phone-self-runner/*.patch -text
 runtime/tawcroot/*.diff -text
+runtime/patches/**/*.diff -text
 
 # These assets are checked against upstream file hashes.
 app/assets/licenses/* -text

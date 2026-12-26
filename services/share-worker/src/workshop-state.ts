@@ -29,14 +29,14 @@ export interface Report {
   resolution?: { at: string; decision: 'handled' | 'dismissed'; reason: string; actor: 'admin' };
 }
 export interface Audit {
-  eventId: string; at: string; action: 'create' | 'submit' | 'approve' | 'reject' | 'withdraw' | 'report' | 'resolve_report';
+  eventId: string; at: string; action: 'create' | 'submit' | 'approve' | 'reject' | 'withdraw' | 'report' | 'resolve_report' | 'patch_meta';
   actor: Owner | 'admin'; submissionId?: string; releaseId?: string; reportId?: string; reason?: string;
 }
 export interface State {
   schema: 1; revision: number; updatedAt: string; submissions: Submission[]; releases: Release[];
   current: string[]; withdrawn: Withdrawal[]; reports: Report[]; audit: Audit[];
 }
-export interface Snapshot { etag: string | null; state: State }
+export interface Snapshot { etag: string | null; size: number; state: State }
 const timestamp = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
 const token = (v: unknown): v is string => typeof v === 'string' && v.length === 32 && /^[a-f0-9]{32}$/.test(v);
 export const sameOwner = (a: Owner, b: Owner) => a.accountOrigin === b.accountOrigin && a.accountId === b.accountId;
@@ -102,7 +102,7 @@ function validateState(v: unknown): asserts v is State {
   }
   const eventIds = new Set<string>();
   for (const e of v.audit) {
-    need(record(e) && token(e.eventId) && !eventIds.has(e.eventId) && timestamp(e.at) && ['create', 'submit', 'approve', 'reject', 'withdraw', 'report', 'resolve_report'].includes(e.action as string) &&
+    need(record(e) && token(e.eventId) && !eventIds.has(e.eventId) && timestamp(e.at) && ['create', 'submit', 'approve', 'reject', 'withdraw', 'report', 'resolve_report', 'patch_meta'].includes(e.action as string) &&
       (e.actor === 'admin' || validOwner(e.actor)) && (e.submissionId === undefined || token(e.submissionId) && submissions.has(e.submissionId)) &&
       (e.releaseId === undefined || typeof e.releaseId === 'string' && releases.has(e.releaseId)) && (e.reportId === undefined || token(e.reportId) && reports.has(e.reportId)) &&
       (e.reason === undefined || text(e.reason, 2000)), 'state_invalid', 503); eventIds.add(e.eventId);
@@ -114,15 +114,24 @@ function validateState(v: unknown): asserts v is State {
   }
 }
 function empty(): State { return { schema: 1, revision: 0, updatedAt: '1970-01-01T00:00:00.000Z', submissions: [], releases: [], current: [], withdrawn: [], reports: [], audit: [] }; }
-export async function loadState(env: Env): Promise<Snapshot> {
+export function loadState(env: Env): Promise<Snapshot>;
+export function loadState(env: Env, known: Pick<Snapshot, 'etag' | 'size'> | undefined): Promise<Snapshot | null>;
+export async function loadState(env: Env, known?: Pick<Snapshot, 'etag' | 'size'>): Promise<Snapshot | null> {
   try {
-    const object = await env.BUCKET.get(STATE_KEY);
-    if (!object) return { etag: null, state: empty() };
-    if (object.size > STATE_CAP || !object.body) { void object.body?.cancel().catch(() => {}); throw new WorkshopError('state_invalid', 503); }
-    const bytes = await readBounded(object.body, STATE_CAP); need(bytes.length === object.size && !!object.httpEtag, 'state_invalid', 503);
+    const object = known?.etag
+      ? await env.BUCKET.get(STATE_KEY, { onlyIf: new Headers({ 'If-None-Match': known.etag }) })
+      : await env.BUCKET.get(STATE_KEY);
+    if (!object) return { etag: null, size: 0, state: empty() };
+    const body = (object as R2ObjectBody).body;
+    if (!body) {
+      need(known?.etag && object.httpEtag === known.etag && object.size === known.size, 'state_invalid', 503);
+      return null;
+    }
+    if (object.size > STATE_CAP) { void body.cancel().catch(() => {}); throw new WorkshopError('state_invalid', 503); }
+    const bytes = await readBounded(body, STATE_CAP); need(bytes.length === object.size && !!object.httpEtag, 'state_invalid', 503);
     let value: unknown;
     try { value = strictJson(bytes, STATE_CAP, 64); validateState(value); } catch { throw new WorkshopError('state_invalid', 503); }
-    return { etag: object.httpEtag, state: value as State };
+    return { etag: object.httpEtag, size: object.size, state: value as State };
   } catch (error) { if (error instanceof WorkshopError) throw error; throw new WorkshopError('storage_unavailable', 503); }
 }
 export async function commitState(env: Env, previous: Snapshot, state: State, now: string): Promise<void> {
@@ -204,10 +213,19 @@ export function withdrawSubmission(state: State, submission: Submission, now: st
 }
 export function catalog(state: State, features: { uploads: boolean; companion: boolean }, onlyCompanions = false) {
   const submissions = new Map(state.submissions.map(s => [s.submissionId, s]));
+  const releases = new Map(state.releases.map(r => [releaseId(r), r]));
   const entries = state.current.map(sid => submissions.get(sid)!).filter(s => (features.companion || s.metadata.kind !== 'companion') && (!onlyCompanions || s.metadata.kind === 'companion'))
     .map(s => {
       const { rightsConfirmed: _, ...meta } = s.metadata;
-      return { ...meta, ...(s.preview ? { preview: { ...s.preview } } : {}), url: assetUrl(s.metadata), blockedVersions: state.withdrawn.filter(w => identity(w) === identity(meta)).map(w => w.version).sort() };
+      const publishedAt = releases.get(releaseId(s.metadata))?.approvedAt ?? s.review?.at ?? s.createdAt;
+      return {
+        ...meta,
+        ...(s.preview ? { preview: { ...s.preview } } : {}),
+        url: assetUrl(s.metadata),
+        blockedVersions: state.withdrawn.filter(w => identity(w) === identity(meta)).map(w => w.version).sort(),
+        publishedAt,
+        updatedAt: s.updatedAt,
+      };
     }).sort((a, b) => identity(a).localeCompare(identity(b)));
   // Over the old cap: in largeEntries, which apps from before it never read.
   const large = entries.filter(e => e.size > LEGACY_UPLOAD_CAP);

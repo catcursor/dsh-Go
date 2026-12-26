@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dsh_app/update/update_http.dart';
 import 'package:dsh_app/workshop/workshop_client.dart';
 import 'package:dsh_app/workshop/workshop_http.dart';
@@ -61,6 +62,47 @@ void main() {
       token: 'synthetic_test_token', disclosureAccepted: true);
   });
   tearDown(() => temp.deleteSync(recursive: true));
+
+  test('cover downloads coalesce, survive restart only after validation, and stop on withdrawal', () async {
+    final bytes = [1, 2, 3], digest = sha256.convert(bytes).toString();
+    final meta = {...workshopMeta(), 'previewSource': 'pet-idle'};
+    final entry = {...workshopEntryJson(metadata: meta), 'preview': {
+      'sha256': digest, 'size': 3, 'width': 1, 'height': 1,
+      'path': '/market/workshop/pet/cat/1.0.0/${meta['sha256']}/preview/$digest.png',
+    }};
+    var calls = 0;
+    var published = true;
+    http.route = (_, url, _, _) {
+      if (url.path.endsWith('.png')) {
+        calls++;
+        return UpdateHttpResponse(status: 200, body: Stream.value(bytes));
+      }
+      return workshopJsonResponse(workshopCatalogJson(entries: [if (published) entry]));
+    };
+    final image = (await client.catalog()).catalog.entries.single.preview!;
+    final both = await Future.wait([client.previews.load(image), client.previews.load(image)]);
+    expect(both, [bytes, bytes]);
+    expect(http.requests.last.url, workshopTestOrigin.resolve(image.path));
+    expect(http.requests.last.headers, isEmpty);
+    expect(calls, 1);
+    final next = WorkshopClient(origin: client.origin, http: http, cacheFile: client.cacheFile);
+    await next.cachedCatalog();
+    expect(await next.previews.load(image), isNull);
+    await next.catalog();
+    expect(await next.previews.load(image), bytes);
+    expect(calls, 1);
+    final file = File('${next.previews.directory.path}/$digest.png');
+    await file.writeAsBytes([4, 5, 6]);
+    expect(await next.previews.load(image), bytes);
+    expect(calls, 2);
+    published = false;
+    await next.catalog();
+    expect(await next.previews.load(image), isNull);
+    expect(await client.previews.load(image), isNull);
+    expect(calls, 2);
+    await next.previews.prune();
+    expect(await file.exists(), isFalse);
+  });
 
   test('cachedCatalog returns no view for a missing cache without making an HTTP request', () async {
     expect(await client.cachedCatalog(), isNull);
@@ -524,5 +566,77 @@ void main() {
       expect(error.retryAfter, const Duration(seconds: 60));
       expect(error.toString(), isNot(contains('synthetic-secret')));
     }
+  });
+
+  test('cache without metaSchema stays readable offline and bypasses stale ETag on first fetch', () async {
+    final legacyFile = File('${temp.path}/legacy-cache.json')
+      ..writeAsStringSync(jsonEncode({
+        'schema': 1,
+        'previewSchema': 1,
+        'origin': workshopTestOrigin.toString(),
+        'etag': '"old-etag"',
+        'fetchedAt': workshopTestDate,
+        'catalog': workshopCatalogJson(),
+      }));
+    String? sentIfNoneMatch;
+    final enrichedEntry = {
+      ...workshopEntryJson(metadata: {...workshopMeta(), 'category': 'animal'}),
+      'publishedAt': '2026-12-01T00:00:00.000Z',
+      'updatedAt': '2026-12-05T00:00:00.000Z',
+    };
+    final mockHttp = FakeWorkshopHttp((_, url, headers, _) {
+      sentIfNoneMatch = headers['if-none-match'];
+      return workshopJsonResponse(
+        workshopCatalogJson(entries: [enrichedEntry], at: '2026-12-06T00:00:00.000Z'),
+        headers: {'etag': '"new-etag"'},
+      );
+    });
+    final upgraded = WorkshopClient(origin: workshopTestOrigin, cacheFile: legacyFile, http: mockHttp);
+
+    // Offline browsing still works from the legacy cache.
+    final cached = await upgraded.cachedCatalog();
+    expect(cached, isNotNull);
+    expect(cached!.catalog.entries.single.metadata.id, 'cat');
+
+    // First network fetch omits old ETag so it receives category/publishedAt/updatedAt.
+    final fresh = await upgraded.catalog(requireFresh: true);
+    expect(sentIfNoneMatch, isNull);
+    expect(fresh.catalog.entries.single.metadata.category, 'animal');
+    expect(fresh.catalog.entries.single.publishedAt, DateTime.utc(2026, 12, 1));
+    expect(fresh.catalog.entries.single.updatedAt, DateTime.utc(2026, 12, 5));
+
+    // Written disk cache carries metaSchema: 1 and reuses new ETag on next cold start.
+    final saved = jsonDecode(legacyFile.readAsStringSync()) as Map<String, Object?>;
+    expect(saved['metaSchema'], 1);
+    final cold = WorkshopClient(
+      origin: workshopTestOrigin,
+      cacheFile: legacyFile.copySync('${temp.path}/upgraded-cold.json'),
+      http: FakeWorkshopHttp((_, _, headers, _) {
+        expect(headers['if-none-match'], '"new-etag"');
+        return UpdateHttpResponse(status: 304, body: const Stream.empty());
+      }),
+    );
+    final revalidated = await cold.catalog(requireFresh: true);
+    expect(revalidated.catalog.entries.single.metadata.category, 'animal');
+  });
+
+  test('createSubmission forwards metadata category to the Worker', () async {
+    Map<String, Object?>? postedBody;
+    final meta = WorkshopMetadata.fromJson({...workshopMeta(kind: 'pet', id: 'fox'), 'category': 'animal'});
+    http.route = (method, url, _, body) {
+      if (url.path.endsWith('/capabilities')) {
+        return workshopJsonResponse({...workshopCaps(), 'categories': workshopCategoriesByKind});
+      }
+      postedBody = jsonDecode(utf8.decode(body!)) as Map<String, Object?>;
+      return workshopJsonResponse({'submission': workshopSubmissionJson(metadata: meta.toJson())});
+    };
+    final created = await client.createSubmission(
+      meta,
+      requestId: 'req_category_forward_1234',
+      rightsConfirmed: true,
+      credential: credential,
+    );
+    expect(postedBody?['category'], 'animal');
+    expect(created.metadata.category, 'animal');
   });
 }

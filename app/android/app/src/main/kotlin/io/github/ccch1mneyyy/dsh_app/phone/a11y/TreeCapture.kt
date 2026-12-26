@@ -65,11 +65,22 @@ internal class Capture(
     val imageTransitions: Long? = null,
     /** Every on-screen content window was scanned, including windows below an opaque front. */
     val targetComplete: Boolean = false,
+    /** Main driver's abort generation sampled before the enumeration. */
+    val driverGeneration: Long? = null,
     /** A content window could be missing entirely, independently of child traversal limits. */
     val mayOmitTargetWindows: Boolean = !targetComplete,
+    /** IDs from the unfiltered window enumeration, including windows currently outside the display. */
+    val allWindowIds: IntArray? = null,
 ) {
     val imagePackages: Set<String>? = if (imageWindows.any { it.packageName.isNullOrBlank() }) null
         else imageWindows.mapNotNull { it.packageName }.toSet() + windows.mapNotNull { it.packageName }
+
+    fun checkListSource(original: ScreenElement, complete: Boolean, onWindowGone: (() -> Unit)?): Boolean {
+        if (ScreenFormat.hasListSource(windows, original)) return true
+        if (onWindowGone != null && complete && original.dispatchCaptureComplete && !original.packageName.isNullOrBlank() &&
+            allWindowIds != null && original.windowId !in allWindowIds) onWindowGone()
+        return false
+    }
 
     fun native(ref: Int): AccessibilityNodeInfo? = natives.getOrNull(ref)
 
@@ -109,10 +120,28 @@ internal object TreeCapture {
         val rect = Rect()
     }
 
+    /** Read only the selected window. No active-window fallback or text from other event sources. */
+    fun readWindow(window: AccessibilityWindowInfo, deadline: Long, allowed: (String) -> Boolean): UiWindow? {
+        val root = window.root ?: return null
+        val st = State(deadline, null, null, null)
+        try {
+            val pkg = root.packageName?.toString() ?: return null
+            if (root.windowId != window.id || !allowed(pkg) || !root.isVisibleToUser) return null
+            window.getBoundsInScreen(st.rect)
+            val bounds = Box(st.rect.left, st.rect.top, st.rect.right, st.rect.bottom)
+            val tree = convert(root, 0, st) ?: return null
+            if (st.truncated || st.partial || SystemClock.uptimeMillis() > deadline) return null
+            return UiWindow(window.id, WindowKind.APP, pkg, window.title?.toString(), bounds, tree)
+        } finally {
+            if (st.natives.isEmpty()) release(root) else st.natives.forEach(::release)
+        }
+    }
+
     fun capture(service: AccessibilityService, screen: Box, ownPackage: String, budgetMs: Long, typedTransitions: Long? = null,
-                typedEvents: Long? = null, imageTransitions: Long? = null): Capture {
+                typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null): Capture {
         val st = State(SystemClock.uptimeMillis() + budgetMs, typedTransitions, typedEvents, (service as? PhoneA11yService)?.eventTexts)
         val all = try { service.windows } catch (_: Throwable) { null }
+        val allWindowIds = all?.let { windows -> IntArray(windows.size) { windows[it].id } }
         val sorted = all.orEmpty().sortedByDescending { it.layer }
         // Scan every window before the content loop can stop at an opaque app window.
         val keyboard = WindowContent.keyboardShown(all?.map { it.type }, AccessibilityWindowInfo.TYPE_INPUT_METHOD)
@@ -233,9 +262,11 @@ internal object TreeCapture {
             typedEvents = st.typedEvents.takeIf { st.typedFresh },
             visitedNodes = st.visitedNodes,
             imageTransitions = imageTransitions,
+            driverGeneration = driverGeneration,
             targetComplete = allTargetWindowsRead &&
                 !st.truncated && !st.partial && hidden == null && unreadable == null,
             mayOmitTargetWindows = !allTargetWindowsRead,
+            allWindowIds = allWindowIds,
         )
     }
 

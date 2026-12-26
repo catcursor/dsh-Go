@@ -1,7 +1,8 @@
 // Request context is data; it is never a human transcript line. No I/O here.
 import 'dart:convert';
 
-import 'package:dsh_client/companion.dart' show MemorySelection;
+import 'package:dsh_client/companion.dart' show MemorySelection, companionGraphemePrefix;
+import 'package:dsh_client/dsh_client.dart' show CompanionScreenImage;
 
 /// Batching estimate, never a bill: keep the existing Chinese/ASCII rule of
 /// thumb, count whitespace too, and budget other Unicode by its UTF-8 bytes.
@@ -40,7 +41,7 @@ class CompanionContextEvent {
   final DateTime at;
   final String detail;
 
-  static const kinds = {'pet', 'feed', 'task-finished', 'renamed', 'screen'};
+  static const kinds = {'pet', 'feed', 'task-finished', 'renamed', 'screen', 'hive'};
 
   Map<String, Object?> toJson() {
     if (!_identifier(id) ||
@@ -62,14 +63,13 @@ String companionScreenNote(String line, {String? app, String? scene, String? saw
     RegExp(r'[\x00-\x1f\x7f\s]+'),
     ' ',
   );
-  final seen = saw == null || saw.isEmpty ? null : '看到：${String.fromCharCodes(saw.runes.take(20))}';
+  final detail = companionGraphemePrefix(saw ?? '', 20);
+  final seen = detail.isEmpty ? null : '看到：$detail';
   final placed = note([?app, ?scene, ?seen].join('，'));
   if (placed.runes.length <= 160) return placed;
   final detailed = note(seen ?? '');
   if (detailed.runes.length <= 160) return detailed;
-  if (seen != null) return '${String.fromCharCodes(detailed.runes.take(158))}…」';
-  final bare = note('');
-  return bare.runes.length <= 160 ? bare : '${String.fromCharCodes(bare.runes.take(158))}…」';
+  return '${companionGraphemePrefix(detailed, 158)}…」';
 }
 
 final _controls = RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]');
@@ -228,6 +228,7 @@ List<Map<String, Object?>> companionRequestMessages(
   CompanionTurnContext? context,
   MemorySelection? memory,
   String? assistantPage,
+  CompanionScreenImage? image,
 }) {
   if (history.isEmpty || history.last.role != 'user') throw const FormatException('A request must end with user text');
   final out = <Map<String, Object?>>[];
@@ -240,8 +241,14 @@ List<Map<String, Object?>> companionRequestMessages(
           i == history.length - 1 &&
               ((context != null && !context.isEmpty) ||
                   (memory != null && memory.ids.isNotEmpty) ||
-                  assistantPage != null)
+                  assistantPage != null ||
+                  image != null)
           ? [
+              if (image != null)
+                {
+                  'type': 'image',
+                  'source': {'type': 'base64', 'media_type': 'image/jpeg', 'data': image.toJson()['data']},
+                },
               {'type': 'text', 'text': line.text},
               if (context != null && !context.isEmpty) {'type': 'text', 'text': context.text},
               if (memory != null && memory.ids.isNotEmpty) {'type': 'text', 'text': memory.block},

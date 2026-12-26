@@ -30,6 +30,8 @@
     <string name="notify_group_chats">Chats</string>
     <string name="notify_channel_done">Turn finished</string>
     <string name="notify_channel_done_description">A chat turn finishes, fails or stops while the app is in the background</string>
+    <string name="notify_channel_failed">Turn failed</string>
+    <string name="notify_channel_failed_description">A chat turn fails or errors while the app is in the background</string>
     <string name="notify_channel_attention">Needs approval</string>
     <string name="notify_channel_attention_description">The agent needs approval or an answer</string>
     <string name="notify_action_failed">Couldn’t complete</string>
@@ -78,6 +80,12 @@
     <string name="overlay_timeout_hint">No choice in 30 seconds means Cancel</string>
     <string name="overlay_handoff_title">Your turn</string>
     <string name="overlay_handoff_hint">Tap Continue when you’re done. DSH will take over.</string>
+    <string name="overlay_handoff_hint_background">The app is still on the background screen, right where it was. Take it over on the main screen if you need to.</string>
+    <string name="overlay_take_over">Take over</string>
+    <string name="overlay_taking_over">Moving…</string>
+    <string name="overlay_took_over">%1$s is on the main screen. Tap Continue when you’re done.</string>
+    <string name="overlay_took_over_unconfirmed">Moved to the main screen. Tap Continue when you’re done.</string>
+    <string name="overlay_take_over_failed">Couldn’t move it to the main screen. Try again.</string>
     <string name="overlay_handoff_secret">Passwords and codes are yours to enter</string>
     <string name="overlay_handoff_system">System settings are yours to change</string>
     <string name="overlay_handoff_deny_list">Apps on your hands-off list are yours to use</string>
@@ -136,6 +144,7 @@
     <!-- Her menu while she stays out of the app (她一直在) -->
     <string name="pet_companion_talk">Talk with her</string>
     <string name="pet_companion_hint">Say something to her</string>
+    <string name="pet_companion_answer">Answer her</string>
     <string name="pet_companion_typing">She’s typing</string>
     <string name="pet_companion_room">Open her room</string>
     <string name="pet_companion_unwatch">Stop watching the screen</string>
@@ -150,6 +159,8 @@
     <string name="pet_wheel_hide">Hide 1 h</string>
     <string name="pet_companion_unwatched">She stopped watching the screen. Long-press her and pick “Watch the screen with me” to bring it back.</string>
     <string name="pet_companion_hidden">She’ll be back in an hour</string>
+    <string name="pet_companion_task_done">That task is done. Want to take a look?</string>
+    <string name="pet_companion_task_error">That task hit a problem. Shall we look?</string>
     <string name="pet_screenshot_unsupported">Screenshots need Android 11 or later.</string>
     <string name="pet_screenshot_accessibility">Enable DSH-Go accessibility in the App’s phone control settings first.</string>
     <string name="pet_screenshot_secure">This screen blocks screenshots. DSH-Go won’t bypass its protection.</string>

@@ -21,6 +21,7 @@ import '../runtime/runtime_bridge.dart';
 import '../runtime/runtime_state.dart';
 import '../state/android_features.dart';
 import '../state/connection_state.dart';
+import '../state/notify_state.dart' show appForegroundProvider;
 import '../state/phone_state.dart' show phoneChannelProvider;
 import '../state/update_state.dart';
 import 'usage_ledger.dart';
@@ -92,10 +93,16 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   static const closedDayKey = 'usage_stats_closed_day';
   static const v4NoticeKey = 'usage_stats_v4_noticed';
   static const v4LedgerKey = 'usage_stats_v4_ledger';
+  static const v4FailedKey = 'usage_stats_v4_failed_at';
+  static const v4ClosedKey = 'usage_stats_v4_closed_day';
 
   /// After a send failed, the next one waits at least this long.
   static const retryGap = Duration(minutes: 10);
   static const timeout = Duration(seconds: 10);
+
+  /// Hot incremental count / token updates coalesce disk writes over this window;
+  /// foreground, background pause, send, and opt-out flush immediately.
+  static const saveDebounce = Duration(seconds: 2);
 
   var _ledger = UsageLedger();
   var _v4 = UsageV4Ledger();
@@ -105,6 +112,8 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   String? _v4ClosedDay;
   Future<void> _engineUsageQueue = Future.value();
   Timer? _usageTimer;
+  Timer? _saveTimer;
+  Timer? _v4SaveTimer;
   String? _iid;
   DateTime? _iidSince;
   DateTime? _failedAt;
@@ -156,6 +165,8 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       // The v4 daily activity survives the switch: only its other rows are off.
       _v4 = UsageV4Ledger.decode(prefs.getString(v4LedgerKey));
       _v4Saved = _v4.encode();
+      _v4Failed = time(v4FailedKey);
+      _v4ClosedDay = prefs.getString(v4ClosedKey);
       if (enabled) {
         _ledger = UsageLedger.decode(prefs.getString(daysKey));
         _iid = prefs.getString(iidKey);
@@ -208,17 +219,47 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     ref.listen(localRuntimeProvider.select(_engineMode), (_, mode) {
       if (mode != null) _record((ledger, now) => ledger.engine(mode, now));
     }, fireImmediately: true);
+    void syncLocal() {
+      if (!observesChatLogUsage) return;
+      final client = ref.read(localConnectionProvider).value?.client;
+      if (client != null) unawaited(_syncEngineUsage(client, true));
+    }
+
+    void stopUsageTimer() {
+      _usageTimer?.cancel();
+      _usageTimer = null;
+    }
+
+    void syncUsageTimer() {
+      if (!_v4Platform) return;
+      final localEngineRunning = ref.read(localRuntimeProvider).status.phase == RuntimePhase.running;
+      if (ref.read(appForegroundProvider) || localEngineRunning) {
+        _usageTimer ??= Timer.periodic(const Duration(minutes: 1), (_) => syncLocal());
+      } else {
+        stopUsageTimer();
+      }
+    }
+
+    ref.listen(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running), (_, _) {
+      syncUsageTimer();
+    });
+    ref.listen(appForegroundProvider, (previous, foreground) {
+      syncUsageTimer();
+      if (foreground) {
+        if (_v4Platform && previous == false) syncLocal();
+      } else {
+        if (_v4Platform) syncLocal();
+        _flushSaves();
+      }
+    }, fireImmediately: true);
+    ref.onDispose(() {
+      stopUsageTimer();
+      _cancelSaveTimers();
+    });
     if (_v4Platform) {
       ref.listen(localConnectionProvider.select((s) => s.value?.client), (_, client) {
         if (client != null && observesChatLogUsage) unawaited(_syncEngineUsage(client, true));
       });
-      _usageTimer = Timer.periodic(const Duration(minutes: 1), (_) {
-        if (observesChatLogUsage) {
-          final client = ref.read(localConnectionProvider).value?.client;
-          if (client != null) unawaited(_syncEngineUsage(client, true));
-        }
-      });
-      ref.onDispose(() => _usageTimer?.cancel());
       void Function(UsageOutcome, {UsageOperation? actual})? download;
       void Function(UsageOutcome, {UsageOperation? actual})? install;
       ref.listen(appUpdateProvider, (previous, next) {
@@ -291,7 +332,13 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   }
 
   /// One more [c] today.
-  void count(UsageCount c) => _record((ledger, now) => ledger.count(c, now));
+  void count(UsageCount c) {
+    _record((ledger, now) => ledger.count(c, now));
+    if (c == UsageCount.turns && _v4Platform && observesChatLogUsage) {
+      final client = ref.read(localConnectionProvider).value?.client;
+      if (client != null) unawaited(_syncEngineUsage(client, true));
+    }
+  }
 
   /// A model reply reported its tokens: [input] (cached input included) and
   /// [output]. Only what the provider said; nothing is estimated.
@@ -341,7 +388,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     final now = _now();
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _v4.foreground(now);
     _v4.token(now, source, rawUsage, partial: partial);
-    unawaited(_saveV4());
+    _scheduleV4Save();
   }
 
   void Function(UsageOutcome, {UsageOperation? actual})? beginOperation(UsageOperation kind) {
@@ -353,7 +400,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       clock.stop();
       if (!ref.mounted || !observesChatLogUsage || !identical(ledger, _v4)) return;
       _v4.operation(_now(), actual ?? kind, outcome, clock.elapsed);
-      unawaited(_saveV4());
+      _scheduleV4Save();
     };
   }
 
@@ -368,7 +415,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       _loaded.then((_) {
         if (!ref.mounted || !state.collecting) return;
         change(_ledger, at);
-        _save();
+        _scheduleSave();
       }),
     );
   }
@@ -398,6 +445,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     state = state.copyWith(enabled: enabled, noticed: true);
     String? daily;
     if (!enabled) {
+      _cancelSaveTimers();
       _ledger = UsageLedger();
       _iid = null;
       _iidSince = null;
@@ -416,7 +464,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       await prefs.setBool(enabledKey, enabled);
       await prefs.setBool(noticedKey, true);
       if (!enabled) {
-        for (final key in [daysKey, iidKey, iidSinceKey, failedAtKey, closedDayKey]) {
+        for (final key in [daysKey, iidKey, iidSinceKey, failedAtKey, closedDayKey, v4FailedKey, v4ClosedKey]) {
           await prefs.remove(key);
         }
         if (daily != null) await prefs.setString(v4LedgerKey, daily);
@@ -488,7 +536,45 @@ class UsageStatsController extends Notifier<UsageStatsState> {
     }
   }
 
+  void _cancelSaveTimers() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    _v4SaveTimer?.cancel();
+    _v4SaveTimer = null;
+  }
+
+  void _scheduleSave() {
+    if (_saveTimer != null) return;
+    _saveTimer = Timer(saveDebounce, () {
+      _saveTimer = null;
+      if (ref.mounted && state.collecting) _save();
+    });
+  }
+
+  void _scheduleV4Save() {
+    if (_v4SaveTimer != null) return;
+    _v4SaveTimer = Timer(saveDebounce, () {
+      _v4SaveTimer = null;
+      if (ref.mounted) unawaited(_saveV4());
+    });
+  }
+
+  void _flushSaves() {
+    if (_saveTimer != null) {
+      _saveTimer!.cancel();
+      _saveTimer = null;
+      if (ref.mounted && state.collecting) _save();
+    }
+    if (_v4SaveTimer != null) {
+      _v4SaveTimer!.cancel();
+      _v4SaveTimer = null;
+      if (ref.mounted) unawaited(_saveV4());
+    }
+  }
+
   Future<void> _saveV4() {
+    _v4SaveTimer?.cancel();
+    _v4SaveTimer = null;
     final snapshot = _v4.encode();
     if (snapshot == _v4Saved) return _writes;
     _v4Saved = snapshot;
@@ -525,11 +611,15 @@ class UsageStatsController extends Notifier<UsageStatsState> {
       switch (status) {
         case 204:
           ledger.days.remove(day);
-          _v4Failed = null;
+          if (_v4Failed != null) {
+            _v4Failed = null;
+            unawaited(_write((prefs) => prefs.remove(v4FailedKey)));
+          }
           await _saveV4();
           if (!live()) return;
         case 404:
           _v4ClosedDay = today;
+          await _write((prefs) => prefs.setString(v4ClosedKey, today));
           return;
         case 400 || 413:
           debugPrint('Usage v4 report refused ($status)');
@@ -538,6 +628,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
           if (!live()) return;
         default:
           _v4Failed = now;
+          await _write((prefs) => prefs.setInt(v4FailedKey, now.millisecondsSinceEpoch));
           return;
       }
     }
@@ -630,6 +721,8 @@ class UsageStatsController extends Notifier<UsageStatsState> {
   }
 
   void _save() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
     final days = _ledger.encode();
     final iid = _iid;
     final since = _iidSince;

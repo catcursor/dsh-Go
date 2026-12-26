@@ -177,18 +177,19 @@ class NotificationGate(
     fun notifyFinished(taskId: Long, sessionId: String?, host: String?): Boolean =
         notifyResult(taskId, sessionId, host, null)
 
-    fun notifyDraft(taskId: Long, sessionId: String, display: String): Boolean =
-        notifyResult(taskId, sessionId, null, display)
+    fun notifyDraft(taskId: Long, sessionId: String, display: String, draftId: String): Boolean =
+        notifyResult(taskId, sessionId, null, display, draftId)
 
-    private fun notifyResult(taskId: Long, sessionId: String?, host: String?, display: String?): Boolean = runCatching {
+    private fun notifyResult(taskId: Long, sessionId: String?, host: String?, display: String?, draftId: String? = null): Boolean = runCatching {
         val channel = if (display == null) CHANNEL_RESULT else SystemActions.CHANNEL_NOTIFY
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(channel,
             AppStrings.get(app, if (display == null) R.string.phone_prompt_result_channel else R.string.phone_reminder_channel),
             if (display == null) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT))
         if (!channelAvailable(channel, NotificationManager.IMPORTANCE_MIN)) return false
-        val intent = if (sessionId != null) EntryActivity.openChat(app, sessionId, host) else EntryActivity.openApp(app)
+        val intent = if (isChatSession(sessionId)) EntryActivity.openChat(app, sessionId!!, host, draftId) else EntryActivity.openApp(app)
         val key = (if (display == null) "" else "skill-") + resultTag(taskId, sessionId, host)
-        intent.data = Uri.fromParts("dsh-phone-result", key, null)
+        // A replacement draft may have the same task and notification tag. Its tap has a new identity.
+        intent.data = Uri.fromParts("dsh-phone-result", key, draftId)
         val pi = PendingIntent.getActivity(app, RESULT_ID, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(key, RESULT_ID, builder(channel).setSmallIcon(R.drawable.ic_stat_dsh)
@@ -285,6 +286,10 @@ class NotificationGate(
         const val CHANNEL_CONFIRM = "dsh-phone-confirm"
         const val CHANNEL_RESULT = "dsh-phone-result"
         private const val RESULT_TAG = "dsh-phone-result"
+        // External agent runs use ext: session IDs that do not correspond to DSH chat sessions.
+        internal fun isChatSession(sessionId: String?): Boolean =
+            sessionId != null && !sessionId.startsWith("ext:")
+
         // Keep the full Long identity: truncating to a notification Int id can collide.
         internal fun resultTag(taskId: Long, sessionId: String?, host: String?): String =
             "$RESULT_TAG:$taskId:${sessionId?.length ?: -1}:${sessionId.orEmpty()}:${host?.length ?: -1}:${host.orEmpty()}"

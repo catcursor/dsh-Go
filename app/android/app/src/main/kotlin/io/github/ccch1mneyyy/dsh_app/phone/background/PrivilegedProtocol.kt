@@ -3,6 +3,8 @@
 // See THIRD_PARTY_NOTICES.md.
 package io.github.ccch1mneyyy.dsh_app.phone.background
 
+import io.github.ccch1mneyyy.dsh_app.BuildConfig
+
 import android.os.Bundle
 import android.os.Parcel
 import java.io.InputStream
@@ -19,7 +21,7 @@ object Proto {
     const val OP_REPLAY_NAVIGATION = "replayNavigation"
     const val NAVIGATION = "navigation"
     // A running service whose revision differs is refused at connect and replaced (see the starters).
-    const val REVISION = "dsh-vdisplay-10"
+    const val REVISION = "dsh-vdisplay-12"
 
     // request keys
     const val OP = "op"
@@ -55,6 +57,14 @@ object Proto {
     const val EXPECT_MATCH_COUNT = "expectMatchCount"
     const val EXPECT_CAPTURE_COMPLETE = "expectCaptureComplete"
     const val EXPECT_LABEL_HASH = "expectLabelHash"
+    /** OP_OBSERVE only: match this native reference on the same read, without input authorization. */
+    const val OBSERVE_TARGET_VERSION = "observeTargetVersion"
+    const val OBSERVE_TARGET_RESULT = "observeTargetResult"
+    const val OBSERVE_TARGET_INDEX = "observeTargetIndex"
+    const val OBSERVE_TARGET_COUNT = "observeTargetCount"
+    const val OBSERVE_TARGET_INCOMPLETE = "observeTargetIncomplete"
+    const val OBSERVE_TARGET_PREVIOUS_COUNT = "observeTargetPreviousCount"
+    const val OBSERVE_TARGET_REPLACED_LABEL = "observeTargetReplacedLabel"
     const val DISPATCH_SELECTOR = "dispatchSelector"
     const val DISPATCH_TARGET_AUTHORIZATION = "dispatchTargetAuthorization"
     /** The peer has selected this current target but has not dispatched any input. */
@@ -63,6 +73,7 @@ object Proto {
     const val DISPATCH_TARGET_FACTS = "dispatchTargetFacts"
     const val DISPATCH_TARGET_CANDIDATES = "dispatchTargetCandidates"
     const val DISPATCH_TARGET_AMBIGUOUS = "dispatchTargetAmbiguous"
+    const val DISPATCH_TARGET_MISSING = "dispatchTargetMissing"
     const val TEXT = "text"
     const val SUBMIT = "submit"
     /** `text` only: submit consent depended on this same field remaining search. */
@@ -172,6 +183,8 @@ object Proto {
     const val RELEASE_RECEIPT = "releaseReceipt"
     const val TASK_SCOPE_EMPTY = "taskScopeEmpty"
     const val OP_RELEASE = "release"
+    const val OP_HANDOFF_TO_MAIN = "handoffToMain"
+    const val HANDOFF_STATE = "handoffState"
     const val OP_DESTROY = "destroy"
     const val OP_COLLECT_SYSTEM_IME = "collectSystemIme"
     const val IME_PID = "imePid"
@@ -180,7 +193,7 @@ object Proto {
     /** 自动恢复无障碍: grants [APP_PACKAGE] WRITE_SECURE_SETTINGS in [USER]; nothing else is grantable. */
     const val OP_GRANT_SECURE_SETTINGS = "grantSecureSettings"
     const val USER = "user"
-    const val APP_PACKAGE = "io.github.ccch1mneyyy.dsh_app"
+    const val APP_PACKAGE = BuildConfig.APPLICATION_ID
 
     const val INJECT_OK = "injectOk"
     /** Gate only, with INJECT_OK false: the failing injection's [ERROR] code. Older cores omit it. */
@@ -245,6 +258,42 @@ object Proto {
     /** Positive raw description check, emitted only from a complete single window without secrets. */
     const val FLAG_DISMISS_DESCRIPTION_SAFE = 1 shl 8
     const val FLAG_SEARCH_FIELD = 1 shl 9
+
+    // Skydive real-time H.264 stream & low-latency privileged input (bypassing OwnerScopes).
+    const val SKYDIVE_VERSION = "skydiveVersion"
+    const val OP_SKYDIVE_START = "skydiveStart"
+    const val OP_SKYDIVE_STOP = "skydiveStop"
+    const val OP_SKYDIVE_INJECT = "skydiveInject"
+    const val OP_SKYDIVE_LAUNCH = "skydiveLaunch"
+    const val OP_SKYDIVE_REQUEST_IDR = "skydiveRequestIdr"
+    const val OP_SKYDIVE_SET_BITRATE = "skydiveSetBitrate"
+    const val OP_SKYDIVE_HANDOFF = "skydiveHandoff"
+    const val OP_SKYDIVE_STATUS = "skydiveStatus"
+    const val SKYDIVE_MODE = "skydiveMode"
+    const val SKYDIVE_WIDTH = "skydiveWidth"
+    const val SKYDIVE_HEIGHT = "skydiveHeight"
+    const val SKYDIVE_DPI = "skydiveDpi"
+    const val SKYDIVE_FPS = "skydiveFps"
+    const val SKYDIVE_BITRATE = "skydiveBitrate"
+    const val SKYDIVE_INITIAL_PKG = "skydiveInitialPkg"
+    const val SKYDIVE_SOCKET_NAME = "skydiveSocketName"
+    const val SKYDIVE_TCP_PORT = "skydiveTcpPort"
+    const val SKYDIVE_TOKEN = "skydiveToken"
+    const val SKYDIVE_ACTION = "skydiveAction"
+    const val SKYDIVE_KEY_CODE = "skydiveKeyCode"
+    const val SKYDIVE_EASE_OUT = "skydiveEaseOut"
+    const val SKYDIVE_SETTLE_HOLD_MS = "skydiveSettleHoldMs"
+    const val SKYDIVE_CX = "skydiveCx"
+    const val SKYDIVE_CY = "skydiveCy"
+    const val SKYDIVE_START_SPAN = "skydiveStartSpan"
+    const val SKYDIVE_END_SPAN = "skydiveEndSpan"
+    const val SKYDIVE_APP_QUERY = "skydiveAppQuery"
+    const val SKYDIVE_APP_CANDIDATES = "skydiveAppCandidates"
+    const val SKYDIVE_DENY_PACKAGES = "skydiveDenyPackages"
+    const val SKYDIVE_TOP_PKG = "skydiveTopPkg"
+    const val SKYDIVE_LOCKED = "skydiveLocked"
+    const val SKYDIVE_ACTIVE = "skydiveActive"
+    const val SKYDIVE_HANDOFF_MOVED = "skydiveHandoffMoved"
 }
 
 /** Stable reason codes → one short Chinese sentence for the model (after Phase's set). */
@@ -254,7 +303,7 @@ object Reasons {
         if (code == "targetMatchRefused" && !textAccepted && actionAttempted == false && detail != null) return detail
         if (textAccepted) {
             // l10n:keep agent input receipt
-            if (code == "treeCleanupPending") return "输入框已接受文字请求，但树连接清理未确认。请先结束任务或重试清理，不要自动重复输入或提交。"
+            if (code == "treeCleanupPending") return "输入框已接受文字请求，但树连接清理未确认。下次读取后台屏时会自动重试清理，不要自动重复输入或提交。"
             val after = when (code) {
                 // l10n:keep agent input receipt
                 "textTargetChanged", "preparedFocusChanged" -> "随后输入框或焦点发生变化"
@@ -317,6 +366,8 @@ object Reasons {
         // l10n:keep privileged protocol
         "displayUnsupported" -> "此系统不支持所需的独立焦点虚拟屏，未改用主屏"
         // l10n:keep privileged protocol
+        "taskScreenRetained" -> "后台屏已保留，尚未释放；用户可以在主屏接手。"
+        // l10n:keep privileged protocol
         "displayReleaseFailed" -> "未收到后台屏资源释放的完整回执"
         // l10n:keep privileged protocol
         "displayMissing" -> "本次任务还没有后台屏，请先启动目标应用"
@@ -351,7 +402,7 @@ object Reasons {
         // l10n:keep privileged protocol
         "textConnectionUnavailable" -> "后台屏文字输入服务不可用"
         // l10n:keep privileged protocol
-        "treeCleanupPending" -> "后台屏树连接清理未确认，请先结束任务或重试清理；不要自动重复刚才动作"
+        "treeCleanupPending" -> "后台屏树连接清理未确认，下次读取后台屏时会自动重试清理；不要自动重复刚才动作"
         // l10n:keep privileged protocol
         "preparedFocusChanged" -> "焦点已变，没有继续输入或提交；请核对新屏幕。"
         // l10n:keep privileged protocol

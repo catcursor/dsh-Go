@@ -390,6 +390,8 @@ class CompanionPromptCapability {
     this.phoneMemory = false,
     int? phoneMemoryVersion,
     this.selectedPage = false,
+    this.hive = false,
+    this.hiveAdmin = false,
     this.chatUsage = false,
   }) : phoneMemoryVersion = phoneMemoryVersion ?? (phoneMemory ? 2 : 0);
   final String instanceId;
@@ -415,6 +417,13 @@ class CompanionPromptCapability {
 
   /// This bridge accepts a shared page in the matching request-only sidecar.
   final bool selectedPage;
+
+  /// This bridge takes the hive tools of the phone and what she heard of her rooms.
+  final bool hive;
+
+  /// This bridge also allows the extended hive admin tools (invite, kick,
+  /// member_config, task, delete) over the session-tools channel.
+  final bool hiveAdmin;
 
   /// Owner-only observations for marked ordinary chat calls. This is not
   /// complete billing coverage for background, compaction, or other agents.
@@ -443,6 +452,7 @@ class CompanionPromptCapability {
                 map['phoneMemoryVersion'] is! int ||
                 (map['phoneMemoryVersion'] as int) < 2)) ||
         (map.containsKey('chatUsage') && map['chatUsage'] is! bool) ||
+        (map.containsKey('hiveAdmin') && map['hiveAdmin'] is! bool) ||
         (memoryMode == 'phone' && map['phoneMemory'] != true) ||
         (map.containsKey('memoryEpoch') &&
             (memoryEpoch == null || memoryEpoch < 0 || memoryEpoch > 9007199254740991)) ||
@@ -459,6 +469,8 @@ class CompanionPromptCapability {
       phoneMemory: map['phoneMemory'] == true,
       phoneMemoryVersion: map['phoneMemoryVersion'] as int?,
       selectedPage: map['selectedPage'] == true,
+      hive: map['hive'] == true,
+      hiveAdmin: map['hiveAdmin'] == true,
       chatUsage: map['chatUsage'] == true,
     );
   }
@@ -568,7 +580,8 @@ extension CompanionApi on DshClient {
   /// Keep an already spoken screen line in its bound conversation, without
   /// another model request. Only a pre-admission schema refusal permits sending
   /// the original five fields to an older bridge. [canRetry] rechecks that
-  /// the caller still owns this delivery after the refusal arrives.
+  /// the caller still owns this delivery after the refusal arrives. [retryText]
+  /// can supply corrected words, or null when the original has left history.
   Future<void> appendCompanionScreenLine({
     required String sessionId,
     required String id,
@@ -577,6 +590,7 @@ extension CompanionApi on DshClient {
     required ModelSelection source,
     String? saw,
     bool Function()? canRetry,
+    String? Function()? retryText,
   }) async {
     if (saw != null && (saw.runes.length > 20 || saw.contains('\u0000') || !companionScalarText(saw, controls: true))) {
       throw ArgumentError.value(saw, 'saw');
@@ -589,6 +603,16 @@ extension CompanionApi on DshClient {
       'saidAtUtc': saidAtUtc,
       'source': {'provider': source.provider, 'model': source.model},
     };
+    bool prepareRetry() {
+      if (!(canRetry?.call() ?? true)) return false;
+      if (retryText != null) {
+        final words = retryText();
+        if (words == null) return false;
+        line['text'] = words;
+      }
+      line.remove('saw');
+      return true;
+    }
     if (!canReachDshGo) {
       // No ordinary prompt fields: an older codec must reject this branch
       // before it could admit a user message or start a model turn.
@@ -600,10 +624,9 @@ extension CompanionApi on DshClient {
       } on DshRemoteException catch (error) {
         if (!line.containsKey('saw') ||
             !const {'gateway/arguments-invalid', 'gateway/input-invalid'}.contains(error.code) ||
-            !(canRetry?.call() ?? true)) {
+            !prepareRetry()) {
           rethrow;
         }
-        line.remove('saw');
         await append();
       }
       return;
@@ -611,9 +634,8 @@ extension CompanionApi on DshClient {
     const path = '$dshGoCompanionPath/screen-lines';
     var response = await _bridge.postJson(path, line, timeout: const Duration(seconds: 8));
     if (line.containsKey('saw') && response.statusCode == 400 && response.contentType == 'application/json' &&
-        _codeOf(response) == 'companion/invalid-request' && (canRetry?.call() ?? true)) {
+        _codeOf(response) == 'companion/invalid-request' && prepareRetry()) {
       // The old bridge rejects unknown fields before it resolves the Agent or admits the line.
-      line.remove('saw');
       response = await _bridge.postJson(path, line, timeout: const Duration(seconds: 8));
     }
     if (response.statusCode != 200 && response.statusCode != 202) throw companionHttpError(path, response);
@@ -630,16 +652,57 @@ extension CompanionApi on DshClient {
     required String archiveId,
     required int controlRevision,
     required int historyAfterSeq,
+  }) => _postPhoneMemoryBinding(
+    '$dshGoCompanionPath/phone-memory/bind',
+    sessionId: sessionId,
+    archiveId: archiveId,
+    controlRevision: controlRevision,
+    historyAfterSeq: historyAfterSeq,
+  );
+
+  /// Explicitly adopt an existing full-mode companion session into the phone
+  /// archive so it can continue receiving phone memory across restarts. When
+  /// [ifUnowned] is true, the bridge refuses to overwrite an existing different
+  /// phone ownership (used for automatic pre-1.7.0 legacy adoption). When
+  /// [ifOwned] is true, it only moves a session this archive already holds at
+  /// the same history cutoff to a newer control revision; an older bridge
+  /// refuses the field (400). False means an older bridge/engine or relay;
+  /// other failures throw for caller policy.
+  Future<bool> rebindCompanionPhoneMemory({
+    required String sessionId,
+    required String archiveId,
+    required int controlRevision,
+    required int historyAfterSeq,
+    bool ifUnowned = false,
+    bool ifOwned = false,
+  }) => _postPhoneMemoryBinding(
+    '$dshGoCompanionPath/phone-memory/rebind',
+    sessionId: sessionId,
+    archiveId: archiveId,
+    controlRevision: controlRevision,
+    historyAfterSeq: historyAfterSeq,
+    ifUnowned: ifUnowned,
+    ifOwned: ifOwned,
+  );
+
+  Future<bool> _postPhoneMemoryBinding(
+    String path, {
+    required String sessionId,
+    required String archiveId,
+    required int controlRevision,
+    required int historyAfterSeq,
+    bool ifUnowned = false,
+    bool ifOwned = false,
   }) async {
     if (!canReachDshGo) return false;
-    const path = '$dshGoCompanionPath/phone-memory/bind';
-    final binding = <String, Object?>{
+    final expected = <String, Object?>{
       'sessionId': sessionId,
       'archiveId': archiveId,
       'controlRevision': controlRevision,
       'historyAfterSeq': historyAfterSeq,
     };
-    final response = await _bridge.postJson(path, binding, timeout: const Duration(seconds: 8));
+    final payload = <String, Object?>{...expected, if (ifUnowned) 'ifUnowned': true, if (ifOwned) 'ifOwned': true};
+    final response = await _bridge.postJson(path, payload, timeout: const Duration(seconds: 8));
     final code = _codeOf(response);
     if (response.statusCode == 404 && (code == null || code == 'route-not-found' || code == 'companion/not-found') ||
         response.statusCode == 409 && code == 'companion/phone-memory-unsupported') {
@@ -648,7 +711,7 @@ extension CompanionApi on DshClient {
     if (response.statusCode != 200) throw companionHttpError(path, response);
     final body = asMap(tryDecodeJson(response.text));
     if (response.contentType != 'application/json' || body == null ||
-        binding.entries.any((entry) => body[entry.key] != entry.value)) {
+        expected.entries.any((entry) => body[entry.key] != entry.value)) {
       throw const DshProtocolException('Unconfirmed companion phone memory binding');
     }
     return true;

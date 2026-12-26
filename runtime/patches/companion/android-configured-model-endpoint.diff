@@ -1,0 +1,40 @@
+--- a/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
++++ b/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js
+@@ -2478,6 +2478,8 @@
+ 	auxiliary.observer.observe({ type: "http", status: response.status });
+ 	return response;
+ }
++// The Android launcher scopes network access to a user-configured model endpoint.
++const withConfiguredEndpoint = globalThis[Symbol.for("dsh-go.withConfiguredModelEndpoint")] ?? ((_endpoint, operation) => operation());
+ var PiAiAdapter = class extends LlmAdapter {
+ 	dshGoCompanionScreenImage = true;
+ 	config;
+@@ -2711,12 +2713,12 @@
+ 					signal: watchdog.signal,
+ 					headers: requestHeaders(profile.headers, options, model.baseUrl, this.config.prepareHeaders)
+ 				});
+-				const events = model.api === "anthropic-messages" ? companionAnthropicRequest.run({ empty, auxiliary }, begin) : begin();
++				const events = withConfiguredEndpoint(profile.baseURL, () => model.api === "anthropic-messages" ? companionAnthropicRequest.run({ empty, auxiliary }, begin) : begin());
+ 				const iterator = toStreamChunks(events, model.contextWindow, options.signal, model.id, digest, () => lastResponse, usageEvidence, empty)[Symbol.asyncIterator]();
+ 				let exhausted = false;
+ 				try {
+ 					while (true) {
+-						const result = await watchdog.next(iterator);
++						const result = await withConfiguredEndpoint(profile.baseURL, () => watchdog.next(iterator));
+ 						if (result.done) {
+ 							// Preserve usage chunks, then recheck acceptance of this prepared screen request.
+ 							auxiliary?.guard();
+@@ -3177,11 +3179,11 @@
+ 			if (apiKey !== void 0) headers.set("x-goog-api-key", apiKey);
+ 		} else if (apiKey !== void 0) headers.set("authorization", `Bearer ${apiKey}`);
+ 		for (const [name, value] of Object.entries(attributionHeaders())) headers.set(name, value);
+-		response = await fetch(url, {
++		response = await withConfiguredEndpoint(request.baseURL, () => fetch(url, {
+ 			method: "GET",
+ 			headers,
+ 			...request.signal === void 0 ? {} : { signal: request.signal }
+-		});
++		}));
+ 	} catch (error) {
+ 		if (request.signal?.aborted) throw new LlmError("model discovery aborted by caller", "ABORTED", { cause: error });
+ 		throw new LlmError(`could not reach ${url}`, "DISCOVERY_FAILED", { cause: error });

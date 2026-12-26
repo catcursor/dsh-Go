@@ -88,13 +88,15 @@ versionCode = (年 - 2026) × 10^8 + MMDDhhmm      时钟固定按 UTC+8
 
    脚本顺带传 `DSH_APP_VERSION=<版本名>+<构建号>`（`app/lib/state/app_info.dart`），作为诊断信息和更新状态的编译期默认版本。设置和关于页读取更新状态中的版本；原生版本读取成功且版本名可解析时，更新状态改用系统提供的 `versionName` / `versionCode`，读取失败或版本名无法解析时保留默认值。
 
-   脚本给正式包自动打开求 star 提示（开头一行带 `· star prompt`）：`DSH_STAR_PROMPT=true` 写在 `tooling/star-prompt-on.json` 里，排在 `--` 后面的额外参数前面传给 flutter，所以额外参数里再写 `DSH_STAR_PROMPT`（行内或文件）以额外参数为准。`--beta`、`--side`、`--debug`/`--profile` 的包不加，`--no-star` 可以手动关掉。以前要手动加这个参数，最近的正式包漏了（1.3.0 确认没加，1.1.0、1.2.0 的打包记录里也没有），装这些版本的人一次都没被问过。提示的触发条件见 `docs/design/star-prompt.md`；使用时长从装上这个包算起。
+   脚本给正式包自动打开求 star 提示（开头一行带 `· star prompt`）：`DSH_STAR_PROMPT=true` 写在 `tooling/star-prompt-on.json` 里，排在 `--` 后面的额外参数前面传给 flutter，所以额外参数里再写 `DSH_STAR_PROMPT`（行内或文件）以额外参数为准。`--beta`、`--side`、`--debug`/`--profile` 的包不加，`--no-star` 可以手动关掉。以前要手动加这个参数，最近的正式包漏了（1.3.0 确认没加，1.1.0、1.2.0 的打包记录里也没有），装这些版本的人一次都没被问过。提示的触发条件见 `app/lib/state/star_prompt.dart`；使用时长从装上这个包算起。
 3. **确认签名**：对要发布的 arm64 APK 执行 `apksigner verify -v --min-sdk-version 21 --print-certs`。v1、v2、v3 三种签名都要是 `true`（v1 给仍读 JAR 签名的安装器和安全扫描；不加 `--min-sdk-version` 时 apksigner 按 minSdk 26 不查 v1），证书主题不得含 `CN=Android Debug`，证书 SHA-256 必须与上一版一致。验证失败时不要生成或上传 `dist/`、`update.json`。
 4. **生成资产**（改名、算校验和、写 `update.json`）。默认只收录 arm64；版本名取 pubspec，构建号用 `aapt2` 从 APK 里读。版本名不匹配或构建号还是占位的 `1` 时脚本直接报错：
 
    ```sh
    python3 tooling/release_assets.py --notes notes.md      # 产物在 dist/
    ```
+
+   桌面安装包一起收录：Windows 加 `--desktop-setup <-setup.exe 或 .zip>`；macOS 加两次 `--desktop-macos dsh-go-macos-<arm64|x64>-<版本>.dmg`（来自发版提交上「Desktop macOS」工作流的产物，或本机 `tooling/build-desktop-macos.sh`），分别写进 `assets["macos-arm64"]`、`assets["macos-x64"]`，Mac 上的应用内更新按芯片取自己那份。
 
    顺带为最近 3 个已发布版本各做一个增量补丁（`--delta-from N`，`0` 不做、不联网）：用 `gh` 取各版的 arm64 APK（缓存在 `~/.cache/dshgo-release/apk/`，按该版的 `SHA256SUMS` 核对），只留不到整包 60 % 的，写进 `dist/`、`SHA256SUMS` 和 `update.json` 的 `patches`。换了运行时的版本补丁接近整包，会全部被丢掉，正常。格式、App 端回落规则和实测大小见 `docs/design/delta-update.md`。
 
@@ -105,9 +107,21 @@ versionCode = (年 - 2026) × 10^8 + MMDDhhmm      时钟固定按 UTC+8
 6. **内测期间**（`DOWNLOAD_ACCESS=key`）不加 `--github`，见下面「内测通道」。
 7. **验证**：在装着上一版的手机上 设置 → 关于 → 检查更新，走完下载和安装。
 
+## macOS 桌面端签名
+
+`tooling/build-desktop-macos.sh` 用 `DSH_MAC_IDENTITY` 指定钥匙串里的签名身份，三种情况差别只在用户那边：
+
+| 身份 | 第一次打开 | 每次更新后 |
+|---|---|---|
+| 不设（ad-hoc，CI 的产物） | 被拦，要到「系统设置 › 隐私与安全性」点「仍要打开」 | 系统把新版当成另一个程序：读登录钥匙串里的密钥会再问一次，麦克风等权限要重新允许 |
+| 自签名的代码签名证书 | 同上 | 不再问：每版都是同一张证书 |
+| `Developer ID Application`（Apple 开发者账号）加 `DSH_MAC_NOTARY_PROFILE` | 直接打开 | 不再问 |
+
+换身份等于换了个程序，用户会被重新问一遍，所以定下来就一直用同一个。App 更新时核对新包的签名完整；当前这版带开发者团队时，还要求新包是同一个团队。
+
 ## 内测通道（go.chimneys.ai/beta）
 
-内测包不公开：人凭**密钥**在 `https://go.chimneys.ai/beta` 下载，已装的 App 凭构建时注入的**通道令牌**检查更新、App 内下载。两者分开：群里的密钥可以随时换、随时吊销，已装 App 照常收到更新。服务端是 `services/share-worker`（设计见 `docs/design/share-links.md` §14），凭据只以文件形式存在发版机器上，放在仓库之外：
+内测包不公开：人凭**密钥**在 `https://go.chimneys.ai/beta` 下载，已装的 App 凭构建时注入的**通道令牌**检查更新、App 内下载。两者分开：群里的密钥可以随时换、随时吊销，已装 App 照常收到更新。服务端是 `services/share-worker`（设计见 `docs/design/sharing.md`），凭据只以文件形式存在发版机器上，放在仓库之外：
 
 | 文件（脚本的默认位置，权限 600） | 内容 | 用在 |
 |---|---|---|
@@ -313,7 +327,7 @@ scripts/publish-release.sh ../../dist --github
 
 ## 统计
 
-下载、更新检查和 App 的匿名使用报告都记在 Cloudflare 的 Analytics Engine 里，不存 IP；数据模型和隐私说明见 `docs/design/share-links.md` §15。
+下载、更新检查和 App 的匿名使用报告都记在 Cloudflare 的 Analytics Engine 里，不存 IP；数据模型和隐私说明见 `docs/design/usage-metrics.md` 与 `docs/design/sharing.md`。
 
 **开通**（一次，我们的账号已经做完）。`wrangler.jsonc` 绑定了三个数据集，`provision.sh` 默认带着部署；没开 Analytics Engine 的账号带着它们部署会失败，所以先开通。没开通期间（`--no-analytics`）下载和更新检查不计数，`/api/usage/v1` 是 404。
 

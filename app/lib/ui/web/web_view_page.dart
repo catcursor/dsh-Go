@@ -20,6 +20,7 @@ import 'web_file_chooser.dart';
 import 'web_handle.dart';
 import 'web_navigation.dart';
 import 'web_target.dart';
+import 'web_view_background.dart';
 import 'web_view_guard.dart';
 
 /// Full-bleed WebView with floating glass controls (back · title · reload · open).
@@ -650,14 +651,21 @@ class _WebViewPageState extends State<WebViewPage> {
   /// The app's look the WebView follows (set before the first frame).
   bool _dark = false;
   int _textZoom = 100;
+  bool _routeVisible = true;
+  bool _appHidden = false;
 
   @override
   void initState() {
     super.initState();
     widget.link?._attach(this);
     unawaited(WebKeyboard.restore());
+    _appHidden = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.hidden || AppLifecycleState.paused => true,
+      _ => false,
+    };
     _open();
     _lifecycle = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    _syncPause();
   }
 
   /// A new WebView for [WebViewPage.url].
@@ -893,8 +901,15 @@ class _WebViewPageState extends State<WebViewPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _routeVisible = TickerMode.valuesOf(context).enabled;
+    _syncPause();
     _syncLook();
     _followKeyboard();
+  }
+
+  void _syncPause() {
+    final pause = !_routeVisible || _appHidden;
+    unawaited(pause ? _guard.pause() : _guard.resume());
   }
 
   /// Hands the keyboard's height to [_keyboard] on every report; build lays
@@ -920,7 +935,7 @@ class _WebViewPageState extends State<WebViewPage> {
     if (_bgFor != brightness) {
       _bgFor = brightness;
       if (!_gone) {
-        unawaited(_controller.setBackgroundColor(_background(brightness)).catchError((_) {}));
+        unawaited(_controller.setBackdrop(_background(brightness)).catchError((_) {}));
       }
     }
     if (dark != _dark) {
@@ -957,9 +972,10 @@ class _WebViewPageState extends State<WebViewPage> {
     final js = await rootBundle.loadString('assets/web/dsh_web_phone.js', cache: false);
     return [
       '(function () {',
-      "  var s = document.getElementById('dsh-app-phone');",
-      "  if (!s) { s = document.createElement('style'); s.id = 'dsh-app-phone'; document.head.appendChild(s); }",
+      "  if (document.getElementById('dsh-app-phone')) return;",
+      "  var s = document.createElement('style'); s.id = 'dsh-app-phone';",
       '  s.textContent = ${jsonEncode(css)};',
+      '  document.head.appendChild(s);',
       '})();',
       js,
     ].join('\n');
@@ -984,9 +1000,15 @@ class _WebViewPageState extends State<WebViewPage> {
     if (mounted) setState(fn);
   }
 
-  void _onHide() => _hiddenAt = DateTime.now();
+  void _onHide() {
+    _hiddenAt = DateTime.now();
+    _appHidden = true;
+    _syncPause();
+  }
 
   Future<void> _onShow() async {
+    _appHidden = false;
+    _syncPause();
     final after = widget.reloadAfterBackground;
     final hidden = _hiddenAt;
     _hiddenAt = null;
@@ -1202,7 +1224,7 @@ class _WebViewPageState extends State<WebViewPage> {
         opacity: _sidebarOpen ? 0 : 1,
         duration: AppMotion.of(context, AppMotion.standard),
         curve: AppMotion.std,
-        child: BackdropGroup(child: _leading(WebChromeMetrics.seatButton, mark: true)),
+        child: GlassOverNativeView(child: _leading(WebChromeMetrics.seatButton, mark: true)),
       ),
     ),
   );
@@ -1245,7 +1267,7 @@ class _WebViewPageState extends State<WebViewPage> {
     key: const ValueKey('web-controls-side'),
     left: padding.left + (WebChromeMetrics.rail - WebChromeMetrics.button) / 2,
     top: padding.top + (WebChromeMetrics.band - WebChromeMetrics.button) / 2,
-    child: _leading(WebChromeMetrics.button),
+    child: GlassOverNativeView(child: _leading(WebChromeMetrics.button)),
   );
 
   /// The back button, or what [WebViewPage.leading] seats there instead.

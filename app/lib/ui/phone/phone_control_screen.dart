@@ -17,6 +17,7 @@ import '../../state/phone_overlay_prefs.dart';
 import '../../state/phone_skills_state.dart';
 import '../../state/phone_state.dart';
 import '../../state/phone_turn_end.dart';
+import '../../state/skydive_state.dart';
 import '../common/app_sheet.dart';
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
@@ -27,6 +28,7 @@ import '../settings/background_guide_page.dart';
 import '../settings/index/spots.dart';
 import '../settings/index/spot_anchor.dart';
 import '../common/list_page_row.dart';
+import '../common/status_chip.dart';
 import '../common/overview_card.dart';
 import '../features/feature_kit.dart';
 import '../shell/page_frame.dart';
@@ -50,6 +52,7 @@ import 'phone_skills_page.dart';
 import 'phone_widgets.dart';
 import 'restricted_settings_guide.dart';
 import 'screen_text_sheet.dart';
+import 'skydive/skydive_lab_page.dart';
 
 extension PhoneConfirmModeText on PhoneConfirmMode {
   String get label => switch (this) {
@@ -314,8 +317,9 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   }
 
   Future<void> _retryTaskCleanup(int taskId) async {
+    if (!mounted) return;
     final ok = await _phone.retryTaskCleanup(taskId);
-    if (!ok && mounted) _toast(context.l10n.phoneCleanupRetryFailed);
+    if (ok == false && mounted) _toast(context.l10n.phoneCleanupRetryFailed);
   }
 
   Future<void> _taskInterruptionAction(String? batchToken) async {
@@ -339,6 +343,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   @override
   Widget build(BuildContext context) {
     if (ref.watch(operatingSystemProvider) == 'ios') return _buildIOS();
+    ref.watch(phoneSettingsObservingProvider);
     final l10n = context.l10n;
     final state = ref.watch(phoneProvider);
     final dismiss = state.policies?.autoDismissEnabled;
@@ -357,6 +362,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
         ? 2
         : 1;
     for (final item in status.tasks) {
+      if (status.parkedCleanupTasks.containsKey(item.id)) continue;
       if (item.id == null || !(item.stopped || item.finishing || item.draining)) continue;
       if (item.sessionId == null && !item.finishing && !item.draining && !item.cleanupFailed) continue;
       final key = item.sessionId ?? #legacyPhoneTask;
@@ -400,35 +406,40 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           ),
         if (status.taskInterruption.visible) ...[
           const SizedBox(height: 12),
-          ListPageCard(
-            children: [
-              ListPageRow(
-                key: const ValueKey('phone-task-interruption'),
-                icon: AppIcons.paused,
-                title: l10n.phoneInterruptionTitle,
-                subtitle: status.taskInterruption.state == 'loading'
-                    ? l10n.phoneInterruptionLoading
-                    : status.taskInterruption.state == 'corrupt'
-                    ? l10n.phoneInterruptionCorrupt
-                    : status.taskInterruption.state == 'error'
-                    ? l10n.phoneInterruptionStorageError
-                    : l10n.phoneInterruptionHint(status.taskInterruption.count),
-                trailing: status.taskInterruption.state == 'loading'
-                    ? null
-                    : FixButton(
-                        key: const ValueKey('phone-task-interruption-action'),
-                        label: status.taskInterruption.state == 'corrupt'
-                            ? l10n.phoneInterruptionRebuild
-                            : status.taskInterruption.canAcknowledge
-                            ? l10n.phoneInterruptionAcknowledge
-                            : l10n.phoneInterruptionRetry,
-                        onPressed: !ready || _interruptionBusy
-                            ? null
-                            : () => _taskInterruptionAction(status.taskInterruption.batchToken),
-                      ),
-              ),
-            ],
-          ),
+          // An earlier process's records are only a hint; storage states still refuse calls.
+          if (status.taskInterruption.state == 'ready')
+            _InterruptionNote(
+              status.taskInterruption,
+              onAcknowledge: !ready || _interruptionBusy
+                  ? null
+                  : () => _taskInterruptionAction(status.taskInterruption.batchToken),
+            )
+          else
+            ListPageCard(
+              children: [
+                ListPageRow(
+                  key: const ValueKey('phone-task-interruption'),
+                  icon: AppIcons.paused,
+                  title: l10n.phoneInterruptionTitle,
+                  subtitle: status.taskInterruption.state == 'loading'
+                      ? l10n.phoneInterruptionLoading
+                      : status.taskInterruption.state == 'corrupt'
+                      ? l10n.phoneInterruptionCorrupt
+                      : l10n.phoneInterruptionStorageError,
+                  trailing: status.taskInterruption.state == 'loading'
+                      ? null
+                      : FixButton(
+                          key: const ValueKey('phone-task-interruption-action'),
+                          label: status.taskInterruption.state == 'corrupt'
+                              ? l10n.phoneInterruptionRebuild
+                              : l10n.phoneInterruptionRetry,
+                          onPressed: !ready || _interruptionBusy
+                              ? null
+                              : () => _taskInterruptionAction(status.taskInterruption.batchToken),
+                        ),
+                ),
+              ],
+            ),
         ],
         if (task.active) ...[
           const SizedBox(height: 12),
@@ -473,7 +484,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             ],
           ),
         ],
-        for (final stopped in stoppedSessions.values) ...[
+        for (final stopped in [...stoppedSessions.values, ...status.parkedCleanupTasks.values]) ...[
           const SizedBox(height: 12),
           ListPageCard(
             children: [
@@ -488,7 +499,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 trailing: FixButton(
                   key: ValueKey('phone-resume-${stopped.id}'),
                   label: stopped.cleanupFailed ? l10n.phoneCleanupRetry : l10n.phoneResumeTask,
-                  onPressed: !ready
+                  onPressed: !ready || state.retryingCleanup.contains(stopped.id)
                       ? null
                       : stopped.cleanupFailed
                       ? stopped.draining || stopped.settling || stopped.pendingCalls > 0
@@ -511,6 +522,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           const QuietSpinner(padding: EdgeInsets.symmetric(vertical: 32))
         else if (ready) ...[
           if (status.enabled) ..._setup(status) else const _WhatItDoes(),
+          if (ref.watch(operatingSystemProvider) == 'android') ...[
+            gap,
+            _SkydiveEntryCard(onTap: () => _push(const SkydiveLabPage())),
+          ],
           gap,
           ..._rules(state),
           gap,
@@ -1038,6 +1053,39 @@ class _BlockerNote extends ConsumerWidget {
   }
 }
 
+/// The last task an earlier App process could not finish: when, which tool and what it was
+/// doing, so the person can check that app before clearing the record.
+class _InterruptionNote extends StatelessWidget {
+  const _InterruptionNote(this.interruption, {required this.onAcknowledge});
+
+  final PhoneTaskInterruption interruption;
+  final VoidCallback? onAcknowledge;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final local = MaterialLocalizations.of(context);
+    final at = interruption.lastAt;
+    final summary = [
+      if (at != null) '${local.formatShortMonthDay(at)} ${local.formatTimeOfDay(TimeOfDay.fromDateTime(at))}',
+      if (interruption.lastTool.isEmpty) l10n.phoneInterruptionUnknownAction else interruption.lastTool,
+      if (interruption.lastDetail.isNotEmpty) interruption.lastDetail,
+    ].join(' · ');
+    return PhoneNote(
+      key: const ValueKey('phone-task-interruption'),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      icon: AppIcons.paused,
+      title: l10n.phoneInterruptionNoticeTitle,
+      text: '$summary\n${l10n.phoneInterruptionHint(interruption.count)}',
+      action: FixButton(
+        key: const ValueKey('phone-task-interruption-action'),
+        label: l10n.phoneInterruptionAcknowledge,
+        onPressed: onAcknowledge,
+      ),
+    );
+  }
+}
+
 /// Shown while the switch is off: what turning it on gives, in three lines.
 class _WhatItDoes extends StatelessWidget {
   const _WhatItDoes();
@@ -1143,7 +1191,7 @@ class _YoursGroup extends ConsumerWidget {
   }
 }
 
-/// 手机技能 · 已学会 6 项 · 2 份待确认 (docs/design/phone-skills.md §6.1).
+/// 手机技能 · 已学会 6 项 · 2 份待确认 (docs/design/phone-control.md).
 class _SkillsRow extends ConsumerWidget {
   const _SkillsRow();
 
@@ -1167,6 +1215,49 @@ class _SkillsRow extends ConsumerWidget {
       onTap: () =>
           Navigator.of(context)
               .push(MaterialPageRoute<void>(builder: (_) => PhoneSkillsPage(drafts: drafts > 0 && skills == 0))),
+    );
+  }
+}
+
+class _SkydiveEntryCard extends ConsumerWidget {
+  const _SkydiveEntryCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (creds, enabled, active, voiceEnabled, activeVoice) = ref.watch(
+      skydiveStateProvider.select(
+        (s) => (s.credentials, s.useAsExperimentalChannel, s.sessionActive, s.voiceEnabled, s.activeVoiceEnabled),
+      ),
+    );
+    final showVoiceIcon = active ? activeVoice : voiceEnabled;
+    final subtitle = active
+        ? (activeVoice ? '实时语音控屏运行中 · 点击控制' : '实时会话运行中 · 点击查看与控制')
+        : enabled && creds != null
+        ? '${voiceEnabled ? '实时语音已就绪' : '已启用实验渠道'} · ${creds.email ?? creds.planLabel}'
+        : creds != null
+        ? '已登录（${creds.planLabel}）· 点击进入实验室'
+        : '未登录 ChatGPT · 点击进入实验室';
+    final (chipTone, chipLabel) = active
+        ? (StatusTone.ok, '运行中')
+        : enabled && creds != null
+        ? (StatusTone.ok, voiceEnabled ? '语音已开' : '已启用')
+        : creds != null
+        ? (StatusTone.idle, creds.planLabel)
+        : (StatusTone.idle, '实验性');
+    return ListPageCard(
+      children: [
+        ListPageRow(
+          key: const ValueKey('phone-skydive-entry'),
+          icon: showVoiceIcon ? AppIcons.voice : AppIcons.running,
+          title: 'Skydive 实时视觉渠道',
+          subtitle: subtitle,
+          trailing: StatusChip(tone: chipTone, label: chipLabel),
+          chevron: true,
+          onTap: onTap,
+        ),
+      ],
     );
   }
 }
